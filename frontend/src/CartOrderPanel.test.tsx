@@ -1,9 +1,10 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
+import { CartOrderPanel } from "./components/CartOrderPanel";
 import { clearAuthToken, getAuthToken } from "./lib/apiClient";
-import type { CartResponse } from "./types/api";
+import type { CartResponse, PendingPreviewInfo } from "./types/api";
 
 const SAMPLE_PROFILE = {
   id: "11111111-1111-1111-1111-111111111111",
@@ -764,5 +765,104 @@ describe("CartOrderPanel Stage 5A — Live Cart & Mutations", () => {
     });
     // Non-cancellable PREPARING status has no Cancel Order button
     expect(screen.queryByRole("button", { name: /Cancel Order/i })).not.toBeInTheDocument();
+  });
+
+  it("updates Order Preview expiry countdown every second in MM:SS, clamps at 00:00, and cleans up intervals", () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date("2026-12-27T00:00:00Z"));
+      const clearIntervalSpy = vi.spyOn(window, "clearInterval");
+
+      const baseProps = {
+        isAuthenticated: true,
+        cart: POPULATED_CART,
+        awaitingHighValueConfirm: false,
+        deliveryAddress: "1 MG Road",
+        isLoadingCart: false,
+        isMutatingCart: false,
+        isStreaming: false,
+        cartError: null,
+        orders: [],
+        selectedOrderId: null,
+        cancellingOrderId: null,
+        refreshingOrderId: null,
+        isRefreshingOrder: false,
+        orderError: null,
+        onSelectOrder: vi.fn(),
+        onUpdateQuantity: vi.fn(),
+        onRemoveItem: vi.fn(),
+        onClearCart: vi.fn(),
+        onRequestPreview: vi.fn(),
+        onConfirmOrder: vi.fn(),
+        onRefreshOrder: vi.fn(),
+        onCancelOrder: vi.fn(),
+      };
+
+      const preview: PendingPreviewInfo = {
+        confirmation_id: "conf-countdown-1",
+        restaurant_id: "R001",
+        restaurant_name: "Chaat Hub 1",
+        subtotal: 240,
+        delivery_fee: 30,
+        total: 270,
+        eta_minutes: 25,
+        requires_high_value_confirm: false,
+        expires_at: "2026-12-27T00:00:05Z",
+        delivery_address: "1 MG Road",
+      };
+
+      const { rerender, unmount } = render(
+        <CartOrderPanel {...baseProps} activePreview={preview} />
+      );
+
+      expect(screen.getByLabelText("Active Order Preview")).toHaveTextContent("Expires in 00:05");
+
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+      expect(screen.getByLabelText("Active Order Preview")).toHaveTextContent("Expires in 00:04");
+
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+      expect(screen.getByLabelText("Active Order Preview")).toHaveTextContent("Expires in 00:03");
+
+      act(() => {
+        vi.advanceTimersByTime(4000);
+      });
+      expect(screen.getByLabelText("Active Order Preview")).toHaveTextContent("Expires in 00:00");
+
+      // Invalid expiry timestamp renders safely without throwing
+      rerender(
+        <CartOrderPanel
+          {...baseProps}
+          activePreview={{ ...preview, confirmation_id: "conf-bad", expires_at: "not-a-date" }}
+        />
+      );
+      expect(screen.getByLabelText("Active Order Preview")).toHaveTextContent("Expires in 00:00");
+
+      // Clearing preview cleans up interval; unmounting active interval also cleans up
+      const callsBeforeRemove = clearIntervalSpy.mock.calls.length;
+      rerender(
+        <CartOrderPanel
+          {...baseProps}
+          activePreview={{ ...preview, confirmation_id: "conf-2", expires_at: "2026-12-27T00:02:00Z" }}
+        />
+      );
+      rerender(<CartOrderPanel {...baseProps} activePreview={null} />);
+      expect(clearIntervalSpy.mock.calls.length).toBeGreaterThan(callsBeforeRemove);
+
+      const callsBeforeUnmount = clearIntervalSpy.mock.calls.length;
+      rerender(
+        <CartOrderPanel
+          {...baseProps}
+          activePreview={{ ...preview, confirmation_id: "conf-3", expires_at: "2026-12-27T00:03:00Z" }}
+        />
+      );
+      unmount();
+      expect(clearIntervalSpy.mock.calls.length).toBeGreaterThan(callsBeforeUnmount);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

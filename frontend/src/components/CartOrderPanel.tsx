@@ -37,12 +37,15 @@ interface CartOrderPanelProps {
   className?: string;
 }
 
-function formatExpiryTime(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) {
-    return "5 minutes";
+function formatPreviewCountdown(expiresAtIso: string, nowMs: number): string {
+  const expiresMs = Date.parse(expiresAtIso);
+  if (Number.isNaN(expiresMs)) {
+    return "00:00";
   }
-  return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const remainingSeconds = Math.max(0, Math.ceil((expiresMs - nowMs) / 1000));
+  const mins = Math.floor(remainingSeconds / 60);
+  const secs = remainingSeconds % 60;
+  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 }
 
 export function CartOrderPanel({
@@ -71,6 +74,7 @@ export function CartOrderPanel({
 }: CartOrderPanelProps) {
   const [exactTotalInput, setExactTotalInput] = useState("");
   const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const items = cart?.items ?? [];
   const itemCount = cart?.item_count ?? 0;
   const trackedOrder =
@@ -86,6 +90,25 @@ export function CartOrderPanel({
   useEffect(() => {
     setConfirmCancelId(null);
   }, [trackedOrder?.id, trackedOrder?.status]);
+
+  useEffect(() => {
+    if (!activePreview?.expires_at) {
+      return;
+    }
+    const expiresMs = Date.parse(activePreview.expires_at);
+    setNowMs(Date.now());
+    if (Number.isNaN(expiresMs) || expiresMs <= Date.now()) {
+      return;
+    }
+    const timerId = window.setInterval(() => {
+      const current = Date.now();
+      setNowMs(current);
+      if (current >= expiresMs) {
+        window.clearInterval(timerId);
+      }
+    }, 1000);
+    return () => window.clearInterval(timerId);
+  }, [activePreview?.confirmation_id, activePreview?.expires_at]);
 
   return (
     <aside
@@ -284,7 +307,7 @@ export function CartOrderPanel({
                 Order Preview (Not Placed)
               </span>
               <span className="rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-medium text-orange-800">
-                Expires {formatExpiryTime(activePreview.expires_at)}
+                Expires in {formatPreviewCountdown(activePreview.expires_at, nowMs)}
               </span>
             </div>
             <p className="mt-1.5 font-medium text-slate-900">
