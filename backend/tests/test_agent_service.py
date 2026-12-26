@@ -4098,21 +4098,7 @@ async def test_deterministic_ordinal_menu_three_turn_flow_and_guards(agent_env) 
                     "3. Biryani Hub 70 (R070)"
                 )
             ),
-            # Turn 2 ("पहले रेस्टोरेंट का मेनू दिखाओ"): pre-loop loads R040; LLM summarizes
-            LLMResponse(content="यहाँ Sweet Express 40 (R040) का मेन्यू है: D0997।"),
-            # Turn 3 ("दूसरा रेस्टोरेंट का मेनू दिखाओ"): pre-loop loads R076; LLM tries search_restaurants -> short-circuited
-            LLMResponse(
-                tool_calls=[
-                    LLMToolCall(
-                        id="s_redundant",
-                        name="search_restaurants",
-                        arguments={"city": "हैदराबाद"},
-                    )
-                ]
-            ),
-            LLMResponse(content="यहाँ Tiffin Express 76 (R076) का मेन्यू है।"),
-            # Turn 4 ("तीसरा रेस्टोरेंट का मेनू दिखाओ"): pre-loop loads R070; LLM summarizes
-            LLMResponse(content="यहाँ Biryani Hub 70 (R070) का मेन्यू है।"),
+            # Turns 2-4 ("पहले/दूसरा/तीसरा रेस्टोरेंट का मेनू दिखाओ") complete deterministically via _format_grounded_menu_reply without calling LLM.
             # Turn 5: ordinary add_to_cart still works with inspected R040 dish D0997
             LLMResponse(
                 tool_calls=[
@@ -4185,11 +4171,20 @@ async def test_deterministic_ordinal_menu_three_turn_flow_and_guards(agent_env) 
                         response_language="en-IN",
                     ),
                 )
+                r076_db_row = (
+                    await db.execute(
+                        select(ConversationMessage).where(
+                            ConversationMessage.conversation_id == t1.conversation_id,
+                            ConversationMessage.role == "tool",
+                            ConversationMessage.content.contains('"restaurant_id": "R076"'),
+                        )
+                    )
+                ).scalar_one()
 
     assert [t.tool_name for t in t2.tool_calls_executed] == ["get_menu"]
     assert t2.tool_calls_executed[0].arguments["restaurant_id"] == "R040"
 
-    # Turn 3: only get_menu(R076) executed; LLM's redundant search_restaurants was NOT executed against MCP
+    # Turn 3: only get_menu(R076) executed; LLM was not called with synthetic tool_calls
     assert [t.tool_name for t in t3.tool_calls_executed] == ["get_menu"]
     assert t3.tool_calls_executed[0].is_error is False
     assert t3.tool_calls_executed[0].arguments["restaurant_id"] == "R076"
@@ -4203,14 +4198,8 @@ async def test_deterministic_ordinal_menu_three_turn_flow_and_guards(agent_env) 
     assert [t.tool_name for t in t5.tool_calls_executed] == ["add_to_cart"]
     assert t5.tool_calls_executed[0].is_error is False
 
-    # F: Verify R076 menu passed to LLM respected veg + peanut-free filtering
-    r076_tool_msg = next(
-        m
-        for call in llm.recorded_calls
-        for m in call["messages"]
-        if m["role"] == "tool" and '"restaurant_id": "R076"' in m["content"]
-    )
-    r076_dishes = json.loads(r076_tool_msg["content"])["dishes"]
+    # F: Verify R076 menu persisted in DB respected veg + peanut-free filtering
+    r076_dishes = json.loads(r076_db_row.content)["dishes"]
     assert len(r076_dishes) > 0
     assert all(d["veg_type"] == "veg" for d in r076_dishes)
     assert all("peanut" not in [a.lower() for a in d["allergens"]] for d in r076_dishes)
@@ -4502,8 +4491,7 @@ async def _setup_r004_cart_and_r070_conflict(agent_env):
             LLMResponse(content="Added D0079 from Royal Corner 4 (R004) to your cart."),
             LLMResponse(tool_calls=[LLMToolCall(id="s1", name="search_restaurants", arguments={"city": "Hyderabad"})]),
             LLMResponse(content="Found restaurants in Hyderabad:\n1. Sweet Express 40 (R040)\n2. Tiffin Express 76 (R076)\n3. Biryani Hub 70 (R070)"),
-            LLMResponse(tool_calls=[LLMToolCall(id="m70", name="get_menu", arguments={"restaurant_id": "R070"})]),
-            LLMResponse(content="Menu for Biryani Hub 70 (R070):\n1. Paneer Tikka Salad (Special) (D1746) - Rs 350"),
+            # Turn 3 ("Show me the menu of the third restaurant") completes deterministically via pre_ordinal_rid without calling LLM.
             LLMResponse(tool_calls=[LLMToolCall(id="a70", name="add_to_cart", arguments={"dish_id": "D1746", "quantity": 1})]),
             LLMResponse(content="Your cart currently has items from Royal Corner 4 (R004). Would you like to keep it or replace it?"),
         ]
@@ -4791,6 +4779,500 @@ async def test_cart_conflict_preserves_dish_intent_mismatch_guardrail(agent_env)
     assert len(res.tool_calls_executed) == 2
     assert res.tool_calls_executed[1].is_error is True
     assert res.tool_calls_executed[1].error_code == "DISH_INTENT_MISMATCH"
+
+
+@pytest.mark.asyncio
+async def test_agent_preserves_tool_call_extra_content_and_omits_when_absent(agent_env) -> None:
+    """Assistant tool_calls retain extra_content across rounds and DB history, and omit it when None."""
+    application, session_factory, provision_user = agent_env
+    user, token = await provision_user(diet="veg", allergens=[], city="Hyderabad")
+    sig_payload = {"google": {"thought_signature": "sig_abc_123"}}
+
+    llm = ScriptedLLMClient(
+        [
+            # Turn 1: Gemini-style tool call with extra_content
+            LLMResponse(
+                tool_calls=[
+                    LLMToolCall(
+                        id="call_gem_1",
+                        name="search_restaurants",
+                        arguments={"city": "Hyderabad"},
+                        extra_content=sig_payload,
+                    )
+                ]
+            ),
+            LLMResponse(content="Found restaurants in Hyderabad."),
+            # Turn 2: Standard tool call without extra_content
+            LLMResponse(
+                tool_calls=[
+                    LLMToolCall(
+                        id="call_oll_1",
+                        name="view_cart",
+                        arguments={},
+                    )
+                ]
+            ),
+            LLMResponse(content="Your cart is empty."),
+        ]
+    )
+
+    async with application.router.lifespan_context(application):
+        agent, hc = _make_agent(application, token, llm)
+        async with hc:
+            async with session_factory() as db:
+                t1 = await agent.handle_message(
+                    db,
+                    user,
+                    token,
+                    ChatRequest(message="Show me restaurants in Hyderabad", response_language="en-IN"),
+                )
+                await agent.handle_message(
+                    db,
+                    user,
+                    token,
+                    ChatRequest(
+                        conversation_id=t1.conversation_id,
+                        message="View my cart",
+                        response_language="en-IN",
+                    ),
+                )
+                persisted_rows = (
+                    await db.execute(
+                        select(ConversationMessage)
+                        .where(
+                            ConversationMessage.conversation_id == t1.conversation_id,
+                            ConversationMessage.role == "assistant",
+                        )
+                        .order_by(ConversationMessage.created_at, ConversationMessage.id)
+                    )
+                ).scalars().all()
+
+    # Round 2 of Turn 1 received extra_content on the assistant tool_calls message
+    t1_r2_assistant = next(
+        m for m in llm.recorded_calls[1]["messages"] if m.get("role") == "assistant" and m.get("tool_calls")
+    )
+    assert t1_r2_assistant["tool_calls"][0]["extra_content"] == sig_payload
+
+    # Turn 2 Round 1 reloaded persisted Turn 1 history with extra_content intact
+    t2_r1_history_assistant = next(
+        m for m in llm.recorded_calls[2]["messages"] if m.get("role") == "assistant" and m.get("tool_calls")
+    )
+    assert t2_r1_history_assistant["tool_calls"][0]["extra_content"] == sig_payload
+
+    # Turn 2 Round 2 for a provider without extra_content omits the extra_content key
+    t2_r2_assistants = [
+        m for m in llm.recorded_calls[3]["messages"] if m.get("role") == "assistant" and m.get("tool_calls")
+    ]
+    assert len(t2_r2_assistants) == 2
+    assert t2_r2_assistants[0]["tool_calls"][0]["extra_content"] == sig_payload
+    assert "extra_content" not in t2_r2_assistants[1]["tool_calls"][0]
+
+    # Persisted DB ConversationMessage retains extra_content for Turn 1 and omits it for Turn 2
+    tool_call_rows = [r for r in persisted_rows if isinstance(r.tool_calls, list) and r.tool_calls]
+    assert len(tool_call_rows) == 2
+    assert tool_call_rows[0].tool_calls[0]["extra_content"] == sig_payload
+    assert "extra_content" not in tool_call_rows[1].tool_calls[0]
+
+
+@pytest.mark.asyncio
+async def test_ordinal_menu_avoids_synthetic_tool_calls_and_preserves_gemini_history(agent_env) -> None:
+    """Ordinal get_menu skips synthetic call_ord_* LLM messages while keeping DB facts and Gemini signatures."""
+    application, session_factory, provision_user = agent_env
+    user, token = await provision_user(diet="veg", allergens=[], city="Hyderabad")
+    sig_payload = {"google": {"thought_signature": "sig_t1_gemini"}}
+
+    llm = ScriptedLLMClient(
+        [
+            # Turn 1: Gemini search_restaurants with thought_signature
+            LLMResponse(
+                tool_calls=[
+                    LLMToolCall(
+                        id="call_gem_search",
+                        name="search_restaurants",
+                        arguments={"city": "Hyderabad"},
+                        extra_content=sig_payload,
+                    )
+                ]
+            ),
+            LLMResponse(
+                content="1. Sweet Express 40 (R040)\n2. Tiffin Express 76 (R076)\n3. Biryani Hub 70 (R070)"
+            ),
+            # Turn 2 ("Show me the menu of the second restaurant") must NOT call LLM!
+            # Turn 3: add_to_cart(D1892) from inspected R076 menu
+            LLMResponse(
+                tool_calls=[
+                    LLMToolCall(
+                        id="call_gem_add",
+                        name="add_to_cart",
+                        arguments={"dish_id": "D1892", "quantity": 1},
+                        extra_content={"google": {"thought_signature": "sig_t3_gemini"}},
+                    )
+                ]
+            ),
+            LLMResponse(content="Added D1892 to your cart."),
+        ]
+    )
+
+    async with application.router.lifespan_context(application):
+        agent, hc = _make_agent(application, token, llm)
+        async with hc:
+            async with session_factory() as db:
+                t1 = await agent.handle_message(
+                    db,
+                    user,
+                    token,
+                    ChatRequest(message="Show me restaurants in Hyderabad", response_language="en-IN"),
+                )
+                calls_after_t1 = len(llm.recorded_calls)
+                t2 = await agent.handle_message(
+                    db,
+                    user,
+                    token,
+                    ChatRequest(
+                        conversation_id=t1.conversation_id,
+                        message="Show me the menu of the second restaurant",
+                        response_language="en-IN",
+                    ),
+                )
+                calls_after_t2 = len(llm.recorded_calls)
+                t3 = await agent.handle_message(
+                    db,
+                    user,
+                    token,
+                    ChatRequest(
+                        conversation_id=t1.conversation_id,
+                        message="Add D1892 to cart",
+                        response_language="en-IN",
+                    ),
+                )
+
+    # Turn 2 executed get_menu(R076) via MCP, returned grounded menu, and made 0 LLM calls
+    assert calls_after_t2 == calls_after_t1
+    assert [t.tool_name for t in t2.tool_calls_executed] == ["get_menu"]
+    assert t2.tool_calls_executed[0].arguments["restaurant_id"] == "R076"
+    assert "Tiffin Express 76 (R076)" in t2.reply
+    assert "D1892" in t2.reply
+
+    # Turn 3 succeeded with add_to_cart(D1892) using DB-persisted R076 menu facts
+    assert [t.tool_name for t in t3.tool_calls_executed] == ["add_to_cart"]
+    assert t3.tool_calls_executed[0].is_error is False
+    assert t3.tool_calls_executed[0].arguments["dish_id"] == "D1892"
+
+    # Turn 3 LLM history excludes call_ord_* synthetic messages while preserving Turn 1 Gemini signature
+    t3_first_call_msgs = llm.recorded_calls[calls_after_t2]["messages"]
+    for msg in t3_first_call_msgs:
+        if msg.get("role") == "tool":
+            assert not str(msg.get("tool_call_id") or "").startswith("call_ord_")
+        for tc in msg.get("tool_calls") or []:
+            assert not str(tc.get("id") or "").startswith("call_ord_")
+
+    t1_hist_assistant = next(
+        m for m in t3_first_call_msgs if m.get("role") == "assistant" and m.get("tool_calls")
+    )
+    assert t1_hist_assistant["tool_calls"][0]["extra_content"] == sig_payload
+
+
+@pytest.mark.asyncio
+async def test_ordinal_menu_error_case_handled_safely_without_synthetic_tool_calls(agent_env) -> None:
+    """If pre_ordinal get_menu fails (e.g. closed/not found), error is returned safely without calling LLM."""
+    application, session_factory, provision_user = agent_env
+    user, token = await provision_user(diet="veg", allergens=[], city="Hyderabad")
+
+    llm = ScriptedLLMClient(
+        [
+            LLMResponse(
+                tool_calls=[
+                    LLMToolCall(
+                        id="s1",
+                        name="search_restaurants",
+                        arguments={"city": "Hyderabad", "open_only": False},
+                    )
+                ]
+            ),
+            LLMResponse(content="Found restaurants."),
+        ]
+    )
+
+    async with application.router.lifespan_context(application):
+        agent, hc = _make_agent(application, token, llm)
+        async with hc:
+            async with session_factory() as db:
+                t1 = await agent.handle_message(
+                    db,
+                    user,
+                    token,
+                    ChatRequest(message="Show me all restaurants in Hyderabad", response_language="en-IN"),
+                )
+                # Force a non-existent restaurant ID in the persisted search tool payload to trigger NOT_FOUND
+                tool_row = (
+                    await db.execute(
+                        select(ConversationMessage).where(
+                            ConversationMessage.conversation_id == t1.conversation_id,
+                            ConversationMessage.role == "tool",
+                        )
+                    )
+                ).scalar_one()
+                payload = json.loads(tool_row.content)
+                payload["restaurants"][0]["id"] = "R999"
+                tool_row.content = json.dumps(payload)
+                await db.commit()
+
+                calls_before = len(llm.recorded_calls)
+                t2 = await agent.handle_message(
+                    db,
+                    user,
+                    token,
+                    ChatRequest(
+                        conversation_id=t1.conversation_id,
+                        message="Show me the menu of the first restaurant",
+                        response_language="en-IN",
+                    ),
+                )
+
+    assert len(llm.recorded_calls) == calls_before
+    assert [t.tool_name for t in t2.tool_calls_executed] == ["get_menu"]
+    assert t2.tool_calls_executed[0].is_error is True
+    assert t2.tool_calls_executed[0].error_code == "NOT_FOUND"
+    assert "R999" in t2.reply
+
+
+@pytest.mark.asyncio
+async def test_ambiguous_dish_variant_requires_clarification_and_variants_resolve(agent_env) -> None:
+    """Ambiguous 'Add paneer biryani' triggers CLARIFICATION_REQUIRED; special/regular/explicit ID succeed."""
+    application, session_factory, provision_user = agent_env
+    user, token = await provision_user(diet="veg", allergens=[], city="Hyderabad")
+
+    llm = ScriptedLLMClient(
+        [
+            # Turn 1: inspect R076 menu (has D1892 Paneer Biryani (Special) and D1893 Paneer Biryani (Regular))
+            LLMResponse(tool_calls=[LLMToolCall(id="m76", name="get_menu", arguments={"restaurant_id": "R076"})]),
+            LLMResponse(content="R076 menu loaded: D1892 Paneer Biryani (Special), D1893 Paneer Biryani (Regular)."),
+            # Turn 2: "Add paneer biryani" -> LLM arbitrarily tries D1892 -> blocked with CLARIFICATION_REQUIRED
+            LLMResponse(tool_calls=[LLMToolCall(id="a_amb", name="add_to_cart", arguments={"dish_id": "D1892", "quantity": 1})]),
+            LLMResponse(content="Would you like Paneer Biryani (Special) (D1892) or Paneer Biryani (Regular) (D1893)?"),
+            # Turn 3: "Add paneer biryani special" -> D1892 succeeds
+            LLMResponse(tool_calls=[LLMToolCall(id="a_spec", name="add_to_cart", arguments={"dish_id": "D1892", "quantity": 1})]),
+            LLMResponse(content="Added Paneer Biryani (Special) (D1892) to your cart."),
+            # Turn 4: "Add paneer biryani regular" -> D1893 succeeds
+            LLMResponse(tool_calls=[LLMToolCall(id="a_reg", name="add_to_cart", arguments={"dish_id": "D1893", "quantity": 1})]),
+            LLMResponse(content="Added Paneer Biryani (Regular) (D1893) to your cart."),
+            # Turn 5: "Add D1892" -> explicit ID succeeds
+            LLMResponse(tool_calls=[LLMToolCall(id="a_id", name="add_to_cart", arguments={"dish_id": "D1892", "quantity": 1})]),
+            LLMResponse(content="Added D1892 to your cart."),
+        ]
+    )
+
+    async with application.router.lifespan_context(application):
+        agent, hc = _make_agent(application, token, llm)
+        async with hc:
+            async with session_factory() as db:
+                t1 = await agent.handle_message(db, user, token, ChatRequest(message="Show menu of R076", response_language="en-IN"))
+                t2 = await agent.handle_message(db, user, token, ChatRequest(conversation_id=t1.conversation_id, message="Add paneer biryani to the cart", response_language="en-IN"))
+                cart_after_t2 = await view_cart(db, user)
+                t3 = await agent.handle_message(db, user, token, ChatRequest(conversation_id=t1.conversation_id, message="Add paneer biryani special", response_language="en-IN"))
+                t4 = await agent.handle_message(db, user, token, ChatRequest(conversation_id=t1.conversation_id, message="Add paneer biryani regular", response_language="en-IN"))
+                t5 = await agent.handle_message(db, user, token, ChatRequest(conversation_id=t1.conversation_id, message="Add D1892", response_language="en-IN"))
+                cart_final = await view_cart(db, user)
+
+    assert t2.tool_calls_executed[0].is_error is True
+    assert t2.tool_calls_executed[0].error_code == "CLARIFICATION_REQUIRED"
+    assert cart_after_t2.items == []
+
+    # Clarification tool message sent to LLM lists both exact variants, IDs, and prices
+    clar_tool_msg = next(m for m in llm.recorded_calls[3]["messages"] if m["role"] == "tool" and "CLARIFICATION_REQUIRED" in m["content"])
+    assert "D1892" in clar_tool_msg["content"] and "D1893" in clar_tool_msg["content"]
+    assert "Rs 343" in clar_tool_msg["content"]
+
+    assert t3.tool_calls_executed[0].is_error is False and t3.tool_calls_executed[0].arguments["dish_id"] == "D1892"
+    assert t4.tool_calls_executed[0].is_error is False and t4.tool_calls_executed[0].arguments["dish_id"] == "D1893"
+    assert t5.tool_calls_executed[0].is_error is False and t5.tool_calls_executed[0].arguments["dish_id"] == "D1892"
+    assert {i.dish_id: i.quantity for i in cart_final.items} == {"D1892": 2, "D1893": 1}
+
+
+@pytest.mark.asyncio
+async def test_preview_order_missing_address_blocks_mcp_and_stops_invented_retries(agent_env) -> None:
+    """Missing address stops preview_order before MCP and blocks repeated invented-address retries."""
+    application, session_factory, provision_user = agent_env
+    user, token = await provision_user(diet="veg", allergens=[], city="Hyderabad")
+    async with session_factory() as db:
+        db_user = await db.get(User, user.id)
+        assert db_user is not None
+        db_user.default_address = ""
+        await db.commit()
+        user.default_address = ""
+
+    llm = ScriptedLLMClient(
+        [
+            LLMResponse(tool_calls=[LLMToolCall(id="m76", name="get_menu", arguments={"restaurant_id": "R076"})]),
+            LLMResponse(tool_calls=[LLMToolCall(id="a1", name="add_to_cart", arguments={"dish_id": "D1892", "quantity": 1})]),
+            # Round 3: LLM calls preview_order with invented address "Hyderabad" -> pre-MCP INVALID_INPUT
+            LLMResponse(tool_calls=[LLMToolCall(id="p1", name="preview_order", arguments={"delivery_address": "Hyderabad"})]),
+            # Round 4: LLM retries with a different invented address -> blocked by DUPLICATE_FAILED_CALL
+            LLMResponse(tool_calls=[LLMToolCall(id="p2", name="preview_order", arguments={"delivery_address": "Banjara Hills, Hyderabad"})]),
+            LLMResponse(content="Please share your delivery address so I can preview your order."),
+        ]
+    )
+
+    async with application.router.lifespan_context(application):
+        agent, hc = _make_agent(application, token, llm)
+        async with hc:
+            async with session_factory() as db:
+                res = await agent.handle_message(
+                    db,
+                    user,
+                    token,
+                    ChatRequest(message="Add D1892 from R076 and preview my order", response_language="en-IN"),
+                )
+
+    assert [t.tool_name for t in res.tool_calls_executed] == ["get_menu", "add_to_cart", "preview_order", "preview_order"]
+    assert res.tool_calls_executed[2].is_error is True
+    assert res.tool_calls_executed[2].error_code == "INVALID_INPUT"
+    assert res.tool_calls_executed[2].arguments == {}
+    assert res.tool_calls_executed[3].is_error is True
+    assert res.tool_calls_executed[3].error_code == "DUPLICATE_FAILED_CALL"
+    assert res.pending_preview is None
+    assert "delivery address" in res.reply.lower()
+
+
+@pytest.mark.asyncio
+async def test_preview_order_uses_valid_profile_address(agent_env) -> None:
+    """When user.default_address is configured, preview_order succeeds cleanly."""
+    application, session_factory, provision_user = agent_env
+    user, token = await provision_user(
+        diet="veg",
+        allergens=[],
+        city="Hyderabad",
+    )
+    async with session_factory() as db:
+        db_user = await db.get(User, user.id)
+        assert db_user is not None
+        db_user.default_address = "12 Jubilee Hills, Hyderabad"
+        await db.commit()
+        user.default_address = "12 Jubilee Hills, Hyderabad"
+
+    llm = ScriptedLLMClient(
+        [
+            LLMResponse(tool_calls=[LLMToolCall(id="m76", name="get_menu", arguments={"restaurant_id": "R076"})]),
+            LLMResponse(tool_calls=[LLMToolCall(id="a1", name="add_to_cart", arguments={"dish_id": "D1892", "quantity": 1})]),
+            LLMResponse(tool_calls=[LLMToolCall(id="p1", name="preview_order", arguments={})]),
+            LLMResponse(content="Order preview ready."),
+        ]
+    )
+
+    async with application.router.lifespan_context(application):
+        agent, hc = _make_agent(application, token, llm)
+        async with hc:
+            async with session_factory() as db:
+                res = await agent.handle_message(
+                    db,
+                    user,
+                    token,
+                    ChatRequest(message="Add D1892 from R076 and preview my order", response_language="en-IN"),
+                )
+
+    assert [t.tool_name for t in res.tool_calls_executed] == ["get_menu", "add_to_cart", "preview_order"]
+    assert all(not t.is_error for t in res.tool_calls_executed)
+    assert res.pending_preview is not None
+    assert res.pending_preview.delivery_address == "12 Jubilee Hills, Hyderabad"
+
+
+@pytest.mark.asyncio
+async def test_conversation_messages_receive_strictly_increasing_timestamps_and_causal_order(agent_env) -> None:
+    """Multi-tool turns persist strictly increasing created_at in causal order and reload validly."""
+    application, session_factory, provision_user = agent_env
+    user, token = await provision_user(diet="veg", allergens=[], city="Hyderabad")
+    sig_m = {"google": {"thought_signature": "sig_menu_1"}}
+    sig_a = {"google": {"thought_signature": "sig_add_1"}}
+
+    llm = ScriptedLLMClient(
+        [
+            LLMResponse(tool_calls=[LLMToolCall(id="call_m76", name="get_menu", arguments={"restaurant_id": "R076"}, extra_content=sig_m)]),
+            LLMResponse(tool_calls=[LLMToolCall(id="call_a1", name="add_to_cart", arguments={"dish_id": "D1892", "quantity": 1}, extra_content=sig_a)]),
+            LLMResponse(content="Added D1892 to your cart."),
+            LLMResponse(content="Cart still has D1892."),
+        ]
+    )
+
+    async with application.router.lifespan_context(application):
+        agent, hc = _make_agent(application, token, llm)
+        async with hc:
+            async with session_factory() as db:
+                t1 = await agent.handle_message(
+                    db,
+                    user,
+                    token,
+                    ChatRequest(message="Add D1892 from R076", response_language="en-IN"),
+                )
+                persisted = (
+                    await db.execute(
+                        select(ConversationMessage)
+                        .where(ConversationMessage.conversation_id == t1.conversation_id)
+                        .order_by(ConversationMessage.created_at.asc())
+                    )
+                ).scalars().all()
+                await agent.handle_message(
+                    db,
+                    user,
+                    token,
+                    ChatRequest(conversation_id=t1.conversation_id, message="Thanks", response_language="en-IN"),
+                )
+
+    assert [m.role for m in persisted] == ["user", "assistant", "tool", "assistant", "tool", "assistant"]
+    for idx in range(len(persisted) - 1):
+        assert persisted[idx].created_at < persisted[idx + 1].created_at
+
+    # Second turn history preserves assistant(tool_calls) -> tool causal order and signatures
+    t2_msgs = llm.recorded_calls[-1]["messages"]
+    roles = [m["role"] for m in t2_msgs]
+    assert roles == ["system", "user", "assistant", "tool", "assistant", "tool", "assistant", "user"]
+    assert t2_msgs[2]["tool_calls"][0]["id"] == "call_m76"
+    assert t2_msgs[2]["tool_calls"][0]["extra_content"] == sig_m
+    assert t2_msgs[3]["tool_call_id"] == "call_m76"
+    assert t2_msgs[4]["tool_calls"][0]["id"] == "call_a1"
+    assert t2_msgs[4]["tool_calls"][0]["extra_content"] == sig_a
+    assert t2_msgs[5]["tool_call_id"] == "call_a1"
+
+
+def test_load_history_for_llm_drops_orphan_tool_and_scrambled_tied_timestamp_pairs() -> None:
+    """_load_history_for_llm drops orphan tool rows and unpaired assistant(tool_calls) safely."""
+    from app.services.agent_service import _load_history_for_llm
+
+    cid = uuid.uuid4()
+    sig_ok = {"google": {"thought_signature": "sig_ok_1"}}
+    rows = [
+        # Truncation-boundary orphan tool message at start
+        ConversationMessage(conversation_id=cid, role="tool", content='{"ok": true}', tool_calls={"tool_call_id": "call_trunc", "name": "view_cart"}),
+        ConversationMessage(conversation_id=cid, role="user", content="Hi"),
+        # Scrambled tied-timestamp pair: tool precedes its assistant(tool_calls)
+        ConversationMessage(conversation_id=cid, role="tool", content='{"ok": false}', tool_calls={"tool_call_id": "call_bad_order", "name": "preview_order"}),
+        ConversationMessage(
+            conversation_id=cid,
+            role="assistant",
+            content="",
+            tool_calls=[{"id": "call_bad_order", "type": "function", "function": {"name": "preview_order", "arguments": "{}"}}],
+        ),
+        # Valid Gemini pair with thought_signature
+        ConversationMessage(
+            conversation_id=cid,
+            role="assistant",
+            content="",
+            tool_calls=[
+                {"id": "call_good_1", "type": "function", "function": {"name": "search_restaurants", "arguments": "{}"}, "extra_content": sig_ok}
+            ],
+        ),
+        ConversationMessage(conversation_id=cid, role="tool", content='{"total": 1}', tool_calls={"tool_call_id": "call_good_1", "name": "search_restaurants"}),
+        ConversationMessage(conversation_id=cid, role="assistant", content="Found 1 restaurant."),
+    ]
+
+    loaded = _load_history_for_llm(rows, "System")
+    assert [m["role"] for m in loaded] == ["system", "user", "assistant", "tool", "assistant"]
+    assert loaded[2]["tool_calls"][0]["id"] == "call_good_1"
+    assert loaded[2]["tool_calls"][0]["extra_content"] == sig_ok
+    assert loaded[3]["tool_call_id"] == "call_good_1"
+    assert loaded[4]["content"] == "Found 1 restaurant."
+
+
+
 
 
 

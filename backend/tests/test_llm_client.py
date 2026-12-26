@@ -264,3 +264,54 @@ async def test_openai_compatible_uses_180s_read_and_10s_connect_timeout(
     assert len(captured_timeouts) == 1
     assert captured_timeouts[0].read == 180.0
     assert captured_timeouts[0].connect == 10.0
+
+
+@pytest.mark.asyncio
+async def test_openai_compatible_preserves_dict_extra_content_and_ignores_invalid() -> None:
+    """Gemini extra_content dicts are preserved while absent or non-dict values become None."""
+    payload = {
+        "choices": [
+            {
+                "message": {
+                    "role": "assistant",
+                    "tool_calls": [
+                        {
+                            "id": "call_gem_1",
+                            "type": "function",
+                            "function": {
+                                "name": "search_restaurants",
+                                "arguments": '{"city": "Hyderabad"}',
+                            },
+                            "extra_content": {"google": {"thought_signature": "sig_123"}},
+                        },
+                        {
+                            "id": "call_oll_1",
+                            "type": "function",
+                            "function": {"name": "view_cart", "arguments": "{}"},
+                        },
+                        {
+                            "id": "call_bad_1",
+                            "type": "function",
+                            "function": {"name": "view_cart", "arguments": "{}"},
+                            "extra_content": "not-a-dict",
+                        },
+                    ],
+                },
+                "finish_reason": "tool_calls",
+            }
+        ]
+    }
+    transport = httpx.MockTransport(lambda _req: httpx.Response(200, json=payload))
+    async with httpx.AsyncClient(transport=transport) as hc:
+        client = OpenAICompatibleLLMClient(
+            base_url="https://generativelanguage.googleapis.com/v1beta/openai",
+            model="gemini-3.5-flash-lite",
+            api_key="synthetic-key",
+            http_client=hc,
+        )
+        resp = await client.complete(messages=[{"role": "user", "content": "hi"}])
+
+    assert len(resp.tool_calls) == 3
+    assert resp.tool_calls[0].extra_content == {"google": {"thought_signature": "sig_123"}}
+    assert resp.tool_calls[1].extra_content is None
+    assert resp.tool_calls[2].extra_content is None

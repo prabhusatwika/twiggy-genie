@@ -19,6 +19,7 @@ class LLMToolCall:
     id: str
     name: str
     arguments: dict[str, Any]
+    extra_content: dict[str, Any] | None = None
 
 
 @dataclass(frozen=True)
@@ -138,8 +139,15 @@ class OpenAICompatibleLLMClient:
                 else f"call_{uuid.uuid4().hex[:12]}"
             )
             args = _parse_tool_arguments(fn.get("arguments"), tool_name)
+            raw_extra = tc.get("extra_content")
+            extra_content = raw_extra if isinstance(raw_extra, dict) else None
             normalized_calls.append(
-                LLMToolCall(id=call_id, name=tool_name, arguments=args)
+                LLMToolCall(
+                    id=call_id,
+                    name=tool_name,
+                    arguments=args,
+                    extra_content=extra_content,
+                )
             )
 
         finish_reason = first.get("finish_reason")

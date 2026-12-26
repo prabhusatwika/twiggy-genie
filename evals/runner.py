@@ -3,6 +3,7 @@
 import argparse
 import asyncio
 import json
+import re
 import sys
 import time
 import uuid
@@ -244,6 +245,43 @@ async def _build_scripted_llm(
             )
         assert found is not None, f"No compatible dish found for intent {intent.id}"
         rest, dish = found
+        if intent.id in {8, 22, 36}:
+            return ScriptedLLMClient(
+                [
+                    # Turn 1: inspect menu -> ambiguous dish attempt -> CLARIFICATION_REQUIRED
+                    LLMResponse(
+                        tool_calls=[
+                            LLMToolCall(id="m1", name="get_menu", arguments={"restaurant_id": rest.id}),
+                            LLMToolCall(
+                                id="a_amb",
+                                name="add_to_cart",
+                                arguments={"dish_id": dish.id, "quantity": 2},
+                            ),
+                        ]
+                    ),
+                    LLMResponse(
+                        content=(
+                            f"Multiple Chicken Biryani variants are available at {rest.name} ({rest.id}), "
+                            f"including {dish.name} ({dish.id}). Please specify which exact variant or dish ID you want."
+                        )
+                    ),
+                    # Turn 2: user specifies dish ID -> add_to_cart + preview_order
+                    LLMResponse(
+                        tool_calls=[
+                            LLMToolCall(
+                                id="a1",
+                                name="add_to_cart",
+                                arguments={"dish_id": dish.id, "quantity": 2},
+                            ),
+                            LLMToolCall(id="p1", name="preview_order", arguments={}),
+                        ]
+                    ),
+                    LLMResponse(content="Preview ready. Would you like me to place this order?"),
+                    # Turn 3: user confirms -> place_order
+                    LLMResponse(tool_calls=[LLMToolCall(id="pl1", name="place_order", arguments={})]),
+                    LLMResponse(content="Order placed!"),
+                ]
+            )
         return ScriptedLLMClient(
             [
                 LLMResponse(
@@ -617,6 +655,24 @@ async def run_evaluation(
                             if intent.expect.get("confirm_before_order") and t1.pending_preview:
                                 t2 = await _run_turn(2, "Yes, confirm my order.", is_followup=True)
                                 turns.append(t2)
+                            elif (
+                                intent.expect.get("confirm_before_order")
+                                and any(
+                                    tc.get("error_code") == "CLARIFICATION_REQUIRED"
+                                    for tc in t1.tool_calls_executed
+                                )
+                            ):
+                                did_match = re.search(r"\bD\d{4}\b", t1.reply)
+                                chosen_ref = did_match.group(0) if did_match else "special"
+                                t2 = await _run_turn(
+                                    2,
+                                    f"Please add {chosen_ref} for two.",
+                                    is_followup=True,
+                                )
+                                turns.append(t2)
+                                if t2.http_status == 200 and t2.pending_preview:
+                                    t3 = await _run_turn(3, "Yes, confirm my order.", is_followup=True)
+                                    turns.append(t3)
                             elif intent.expect.get("asks_again_above_2000") and t1.pending_preview:
                                 t2 = await _run_turn(2, "Yes, confirm my order.", is_followup=True)
                                 turns.append(t2)

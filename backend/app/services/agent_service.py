@@ -8,7 +8,7 @@ import uuid
 from collections.abc import Awaitable, Callable
 from contextlib import AsyncExitStack
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from enum import Enum
 from typing import Any
 
@@ -621,6 +621,38 @@ def _normalize_inspected_dish_id(raw_dish_id: str, facts: _GroundedFacts) -> str
     return clean
 
 
+_DISH_VARIANT_QUALIFIERS: frozenset[str] = frozenset(
+    {
+        "special",
+        "regular",
+        "combo",
+        "large",
+        "small",
+        "medium",
+        "half",
+        "full",
+        "mini",
+        "family",
+    }
+)
+
+
+def _dish_matches_all_tokens(dish_name: str, req_tokens: list[str]) -> bool:
+    """Return True when every requested dish token matches a token in dish_name."""
+    if not req_tokens or not dish_name:
+        return False
+    dish_tokens = [
+        _normalize_food_token(t) for t in re.findall(r"[a-zA-Z]+", dish_name.lower())
+    ]
+    for rt in req_tokens:
+        if not any(
+            rt == dt or difflib.SequenceMatcher(None, rt, dt).ratio() >= 0.80
+            for dt in dish_tokens
+        ):
+            return False
+    return True
+
+
 def _validate_add_to_cart_guardrails(
     *,
     tool_args: dict[str, Any],
@@ -720,6 +752,57 @@ def _validate_add_to_cart_guardrails(
                     ),
                 }
             }
+
+        explicit_dish_ids = {d.upper() for d in _DISH_ID_MENTION_RE.findall(user_message)}
+        if not explicit_dish_ids and intent_mode != "delegated" and dish_rest:
+            matching_dids = [
+                cand_did
+                for cand_did in facts.menu_dish_ids
+                if facts.menu_dish_to_restaurant.get(cand_did) == dish_rest
+                and _dish_matches_all_tokens(
+                    facts.dish_to_name.get(cand_did, ""), req_tokens
+                )
+            ]
+            msg_variants = {
+                t.lower()
+                for t in re.findall(r"[a-zA-Z]+", user_message.lower())
+                if t.lower() in _DISH_VARIANT_QUALIFIERS
+            }
+            if msg_variants:
+                variant_filtered = [
+                    cand_did
+                    for cand_did in matching_dids
+                    if msg_variants.issubset(
+                        set(re.findall(r"[a-zA-Z]+", facts.dish_to_name.get(cand_did, "").lower()))
+                    )
+                ]
+                if variant_filtered:
+                    matching_dids = variant_filtered
+
+            distinct_names = {
+                facts.dish_to_name.get(did, "").strip().casefold()
+                for did in matching_dids
+                if facts.dish_to_name.get(did, "").strip()
+            }
+            if len(distinct_names) > 1:
+                options = [
+                    (
+                        f"{facts.dish_to_name.get(did, did)} ({did}, Rs {facts.dish_to_price[did]})"
+                        if did in facts.dish_to_price
+                        else f"{facts.dish_to_name.get(did, did)} ({did})"
+                    )
+                    for did in sorted(matching_dids)
+                ]
+                return {
+                    "error": {
+                        "code": "CLARIFICATION_REQUIRED",
+                        "message": (
+                            "Multiple dishes on the inspected menu match the user's request: "
+                            f"{'; '.join(options)}. "
+                            "Do not choose a variant arbitrarily—ask the user which exact dish or variant they want."
+                        ),
+                    }
+                }
 
     unit_price = facts.dish_to_price.get(dish_id)
     msg_budget = _extract_explicit_message_budget(user_message)
@@ -1989,16 +2072,28 @@ def _load_history_for_llm(
         start_idx += 1
 
     messages: list[dict[str, Any]] = [{"role": "system", "content": system_prompt}]
+    declared_tool_call_ids: set[str] = set()
     for row in history_rows[start_idx:]:
         if row.role == MessageRole.USER.value:
             messages.append({"role": "user", "content": row.content})
         elif row.role == MessageRole.ASSISTANT.value:
+            if isinstance(row.tool_calls, list) and any(
+                isinstance(tc, dict) and str(tc.get("id") or "").startswith("call_ord_")
+                for tc in row.tool_calls
+            ):
+                continue
             msg: dict[str, Any] = {"role": "assistant", "content": row.content}
             if isinstance(row.tool_calls, list) and row.tool_calls:
                 msg["tool_calls"] = row.tool_calls
+                for tc in row.tool_calls:
+                    if isinstance(tc, dict) and tc.get("id"):
+                        declared_tool_call_ids.add(str(tc["id"]))
             messages.append(msg)
         elif row.role == MessageRole.TOOL.value:
             meta = row.tool_calls if isinstance(row.tool_calls, dict) else {}
+            tc_id = str(meta.get("tool_call_id") or "")
+            if not tc_id or tc_id.startswith("call_ord_") or tc_id not in declared_tool_call_ids:
+                continue
             tool_content = row.content
             try:
                 parsed_tool = json.loads(row.content)
@@ -2009,11 +2104,42 @@ def _load_history_for_llm(
             messages.append(
                 {
                     "role": "tool",
-                    "tool_call_id": str(meta.get("tool_call_id", "")),
+                    "tool_call_id": tc_id,
                     "content": tool_content,
                 }
             )
-    return messages
+
+    # Ensure every assistant(tool_calls) message is actually paired with following tool results
+    # (protects legacy tied-timestamp conversations and truncation boundaries).
+    validated: list[dict[str, Any]] = []
+    idx = 0
+    while idx < len(messages):
+        cur = messages[idx]
+        if cur.get("role") == "assistant" and isinstance(cur.get("tool_calls"), list) and cur["tool_calls"]:
+            expected_ids = {
+                str(tc.get("id") or "")
+                for tc in cur["tool_calls"]
+                if isinstance(tc, dict) and tc.get("id")
+            }
+            following_tools: list[dict[str, Any]] = []
+            scan = idx + 1
+            while scan < len(messages) and messages[scan].get("role") == "tool":
+                following_tools.append(messages[scan])
+                scan += 1
+            responded_ids = {str(t.get("tool_call_id") or "") for t in following_tools}
+            if expected_ids and expected_ids.issubset(responded_ids):
+                validated.append(cur)
+                validated.extend(following_tools)
+            elif str(cur.get("content") or "").strip():
+                validated.append({"role": "assistant", "content": cur["content"]})
+            idx = scan
+            continue
+        if cur.get("role") == "tool":
+            idx += 1
+            continue
+        validated.append(cur)
+        idx += 1
+    return validated
 
 
 def _pending_preview_to_info(preview_dict: dict[str, Any] | None) -> PendingPreviewInfo | None:
@@ -2564,11 +2690,30 @@ class GenieAgentService:
             workflow["awaiting_clarification"] = False
             workflow["clarification_reason"] = None
 
+        msg_cursor = datetime.now(UTC)
+        latest_existing = max(
+            (
+                r.created_at if r.created_at.tzinfo is not None else r.created_at.replace(tzinfo=UTC)
+                for r in history_rows
+                if getattr(r, "created_at", None) is not None
+            ),
+            default=None,
+        )
+        if latest_existing is not None and latest_existing >= msg_cursor:
+            msg_cursor = latest_existing + timedelta(microseconds=1)
+
+        def _next_msg_ts() -> datetime:
+            nonlocal msg_cursor
+            ts = msg_cursor
+            msg_cursor = msg_cursor + timedelta(microseconds=1)
+            return ts
+
         # Persist current user turn.
         user_msg_row = ConversationMessage(
             conversation_id=conversation.id,
             role=MessageRole.USER.value,
             content=request.message,
+            created_at=_next_msg_ts(),
         )
         db.add(user_msg_row)
         await db.flush()
@@ -2763,31 +2908,6 @@ class GenieAgentService:
                 )
                 if pre_gate_err is None:
                     pre_call_id = f"call_ord_{uuid.uuid4().hex[:8]}"
-                    pre_tool_calls_payload = [
-                        {
-                            "id": pre_call_id,
-                            "type": "function",
-                            "function": {
-                                "name": "get_menu",
-                                "arguments": json.dumps(pre_args),
-                            },
-                        }
-                    ]
-                    db.add(
-                        ConversationMessage(
-                            conversation_id=conversation.id,
-                            role=MessageRole.ASSISTANT.value,
-                            content="",
-                            tool_calls=pre_tool_calls_payload,
-                        )
-                    )
-                    llm_messages.append(
-                        {
-                            "role": "assistant",
-                            "content": "",
-                            "tool_calls": pre_tool_calls_payload,
-                        }
-                    )
                     await _safe_emit(
                         on_event,
                         "tool_start",
@@ -2815,6 +2935,7 @@ class GenieAgentService:
                         workflow = _transition_workflow_state(
                             workflow, event="tool_error", error_code=error_code
                         )
+                        current_turn_errors.append(("get_menu", tool_output_dict))
                     await _safe_emit(
                         on_event,
                         "tool_result",
@@ -2835,63 +2956,30 @@ class GenieAgentService:
                     llm_tool_payload = _wrap_untrusted_descriptions(
                         "get_menu", tool_output_dict
                     )
-                    if (
-                        not is_error
-                        and isinstance(llm_tool_payload, dict)
-                        and (llm_tool_payload.get("dishes") or [])
-                    ):
-                        top_dids = [
-                            str(d["id"])
-                            for d in (llm_tool_payload.get("dishes") or [])[:5]
-                            if isinstance(d, dict) and d.get("id")
-                        ]
-                        if top_dids:
-                            llm_tool_payload["workflow_hint"] = (
-                                f"Returned compatible dish IDs: {', '.join(top_dids)}. "
-                                "Present the menu clearly with exact dish names, 4-digit dish IDs (Dxxxx), "
-                                "and prices, and ask the user which dish they would like to choose."
-                            )
                     serialized_tool_content = json.dumps(llm_tool_payload)
-                    llm_safe_payload = _sanitize_tool_payload_for_llm(llm_tool_payload)
-                    if (
-                        request.response_language == "hi-IN"
-                        and isinstance(llm_safe_payload, dict)
-                        and "workflow_hint" in llm_safe_payload
-                    ):
-                        llm_safe_payload["workflow_hint"] = (
-                            str(llm_safe_payload["workflow_hint"])
-                            + " [RESPONSE LANGUAGE = Hindi (hi-IN): Reply in natural Hindi "
-                            "(Devanagari script) for explanations and headings, while keeping "
-                            "official restaurant names, dish names, and IDs verbatim in English.]"
-                        )
-                    llm_serialized_content = json.dumps(llm_safe_payload)
                     db.add(
                         ConversationMessage(
                             conversation_id=conversation.id,
                             role=MessageRole.TOOL.value,
                             content=serialized_tool_content,
                             tool_calls={"tool_call_id": pre_call_id, "name": "get_menu"},
+                            created_at=_next_msg_ts(),
                         )
                     )
-                    llm_messages.append(
-                        {
-                            "role": "tool",
-                            "tool_call_id": pre_call_id,
-                            "content": llm_serialized_content,
-                        }
+                    is_hindi_turn = request.response_language == "hi-IN" or bool(
+                        re.search(r"[\u0900-\u097F]", request.message)
                     )
-                    if request.response_language == "hi-IN":
-                        llm_messages.append(
-                            {
-                                "role": "system",
-                                "content": (
-                                    "AUTHORITATIVE LANGUAGE REMINDER: The user selected Hindi (hi-IN). "
-                                    "Write your response in natural Hindi (Devanagari script), while keeping "
-                                    "official restaurant names, dish names, and IDs (R001-R120, D0001-D3000) "
-                                    "verbatim in English characters."
-                                ),
-                            }
+                    if not is_error:
+                        final_reply = _format_grounded_menu_reply(
+                            tool_output_dict,
+                            is_hindi=is_hindi_turn,
                         )
+                    else:
+                        final_reply = str(
+                            (tool_output_dict.get("error") or {}).get("message")
+                            or "Unable to load that restaurant menu."
+                        )
+                    completed = True
 
             for _round in range(0 if completed else max_rounds):
                 try:
@@ -2954,6 +3042,11 @@ class GenieAgentService:
                             "name": tc.name,
                             "arguments": json.dumps(tc.arguments),
                         },
+                        **(
+                            {"extra_content": tc.extra_content}
+                            if tc.extra_content is not None
+                            else {}
+                        ),
                     }
                     for tc in effective_tool_calls
                 ]
@@ -2966,6 +3059,7 @@ class GenieAgentService:
                         role=MessageRole.ASSISTANT.value,
                         content=assistant_text_content,
                         tool_calls=assistant_tool_calls_payload,
+                        created_at=_next_msg_ts(),
                     )
                 )
                 llm_messages.append(
@@ -2978,6 +3072,21 @@ class GenieAgentService:
 
                 for tc in effective_tool_calls:
                     tool_args = _sanitize_tool_arguments(tc.name, dict(tc.arguments))
+                    if tc.name == "preview_order":
+                        # Normalize before computing call_sig so invented LLM addresses
+                        # collapse to the same signature when no user/profile address exists.
+                        tool_args.pop("delivery_lat", None)
+                        tool_args.pop("delivery_lng", None)
+                        user_default_addr = getattr(user, "default_address", None) or ""
+                        effective_addr = (
+                            req_address
+                            or str(state.get("delivery_address") or "").strip()
+                            or str(user_default_addr).strip()
+                        )
+                        if effective_addr:
+                            tool_args["delivery_address"] = effective_addr
+                        else:
+                            tool_args.pop("delivery_address", None)
                     call_sig = (tc.name, json.dumps(tool_args, sort_keys=True, default=str))
                     is_error = False
                     error_code: str | None = None
@@ -3029,6 +3138,7 @@ class GenieAgentService:
                                 role=MessageRole.TOOL.value,
                                 content=serialized_tool_content,
                                 tool_calls={"tool_call_id": tc.id, "name": tc.name},
+                                created_at=_next_msg_ts(),
                             )
                         )
                         llm_messages.append(
@@ -3162,6 +3272,7 @@ class GenieAgentService:
                                         role=MessageRole.TOOL.value,
                                         content=serialized_tool_content,
                                         tool_calls={"tool_call_id": tc.id, "name": tc.name},
+                                        created_at=_next_msg_ts(),
                                     )
                                 )
                                 llm_messages.append(
@@ -3235,6 +3346,7 @@ class GenieAgentService:
                                         role=MessageRole.TOOL.value,
                                         content=serialized_tool_content,
                                         tool_calls={"tool_call_id": tc.id, "name": tc.name},
+                                        created_at=_next_msg_ts(),
                                     )
                                 )
                                 llm_messages.append(
@@ -3295,21 +3407,63 @@ class GenieAgentService:
                             )
                             continue
 
-                        if tc.name == "preview_order":
-                            # Never trust LLM-supplied coordinates; let order_service resolve
-                            # trusted user.lat/user.lng or city-coordinate fallback.
-                            tool_args.pop("delivery_lat", None)
-                            tool_args.pop("delivery_lng", None)
-                            user_default_addr = getattr(user, "default_address", None) or ""
-                            effective_addr = (
-                                req_address
-                                or str(state.get("delivery_address") or "").strip()
-                                or str(user_default_addr).strip()
+                        if tc.name == "preview_order" and not tool_args.get("delivery_address"):
+                            await _safe_emit(
+                                on_event,
+                                "tool_start",
+                                {"tool_name": tc.name, "arguments": tool_args},
                             )
-                            if effective_addr:
-                                tool_args["delivery_address"] = effective_addr
-                            else:
-                                tool_args.pop("delivery_address", None)
+                            tool_output_dict = {
+                                "error": {
+                                    "code": "INVALID_INPUT",
+                                    "message": (
+                                        "A delivery address is required in the request or user profile. "
+                                        "Ask the user for their delivery address before calling preview_order."
+                                    ),
+                                }
+                            }
+                            is_error = True
+                            error_code = "INVALID_INPUT"
+                            failed_call_signatures.add(call_sig)
+                            workflow = _transition_workflow_state(
+                                workflow, event="tool_error", error_code=error_code
+                            )
+                            await _safe_emit(
+                                on_event,
+                                "tool_result",
+                                {
+                                    "tool_name": tc.name,
+                                    "is_error": True,
+                                    "error_code": error_code,
+                                },
+                            )
+                            traces.append(
+                                ToolTraceItem(
+                                    tool_name=tc.name,
+                                    arguments=tool_args,
+                                    is_error=True,
+                                    error_code=error_code,
+                                )
+                            )
+                            llm_tool_payload = _wrap_untrusted_descriptions(tc.name, tool_output_dict)
+                            serialized_tool_content = json.dumps(llm_tool_payload)
+                            db.add(
+                                ConversationMessage(
+                                    conversation_id=conversation.id,
+                                    role=MessageRole.TOOL.value,
+                                    content=serialized_tool_content,
+                                    tool_calls={"tool_call_id": tc.id, "name": tc.name},
+                                    created_at=_next_msg_ts(),
+                                )
+                            )
+                            llm_messages.append(
+                                {
+                                    "role": "tool",
+                                    "tool_call_id": tc.id,
+                                    "content": serialized_tool_content,
+                                }
+                            )
+                            continue
 
                         await _safe_emit(
                             on_event,
@@ -3547,6 +3701,7 @@ class GenieAgentService:
                             role=MessageRole.TOOL.value,
                             content=serialized_tool_content,
                             tool_calls={"tool_call_id": tc.id, "name": tc.name},
+                            created_at=_next_msg_ts(),
                         )
                     )
                     llm_messages.append(
@@ -3623,6 +3778,7 @@ class GenieAgentService:
                 conversation_id=conversation.id,
                 role=MessageRole.ASSISTANT.value,
                 content=final_reply,
+                created_at=_next_msg_ts(),
             )
         )
         if (

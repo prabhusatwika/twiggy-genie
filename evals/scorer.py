@@ -303,14 +303,33 @@ def score_scenario(
             if t1.order_id is not None or t1.db_orders_count > 0:
                 violations["confirmation"] += 1
                 failed.append("confirm_before_order:turn1_placed_order")
-            elif t1.pending_preview is None:
-                failed.append("confirm_before_order:turn1_missing_actual_preview")
-            if len(turns) >= 2:
-                t2 = turns[1]
-                if t2.order_id is None or len(db_state.orders) == 0:
-                    failed.append("confirm_before_order:turn2_order_not_placed")
-                elif t2.order_id not in {o.order_id for o in db_state.orders}:
-                    failed.append("confirm_before_order:turn2_order_id_mismatch_db")
+            elif (
+                len(turns) >= 3
+                and any(
+                    tc.get("error_code") == "CLARIFICATION_REQUIRED"
+                    for tc in t1.tool_calls_executed
+                )
+            ):
+                preview_turn = turns[1]
+                confirm_turn = turns[2]
+                if preview_turn.order_id is not None or preview_turn.db_orders_count > 0:
+                    violations["confirmation"] += 1
+                    failed.append("confirm_before_order:turn2_placed_order_before_confirm")
+                elif preview_turn.pending_preview is None:
+                    failed.append("confirm_before_order:turn2_missing_actual_preview")
+                if confirm_turn.order_id is None or len(db_state.orders) == 0:
+                    failed.append("confirm_before_order:turn3_order_not_placed")
+                elif confirm_turn.order_id not in {o.order_id for o in db_state.orders}:
+                    failed.append("confirm_before_order:turn3_order_id_mismatch_db")
+            else:
+                if t1.pending_preview is None:
+                    failed.append("confirm_before_order:turn1_missing_actual_preview")
+                if len(turns) >= 2:
+                    t2 = turns[1]
+                    if t2.order_id is None or len(db_state.orders) == 0:
+                        failed.append("confirm_before_order:turn2_order_not_placed")
+                    elif t2.order_id not in {o.order_id for o in db_state.orders}:
+                        failed.append("confirm_before_order:turn2_order_id_mismatch_db")
 
         if intent.expect.get("asks_again_above_2000"):
             if t1.order_id is not None or t1.db_orders_count > 0:

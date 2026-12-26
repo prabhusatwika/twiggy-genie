@@ -1,7 +1,7 @@
 {
   "mode": "scripted_regression_validation",
   "disclaimer": "Scripted mode validates harness scoring and backend guardrails only; it must NOT be used as evidence of AI model performance.",
-  "generated_at": "2026-12-26T09:02:43.469987+00:00",
+  "generated_at": "2026-12-26T16:57:25.490692+00:00",
   "database": "twiggy_genie_test",
   "metrics": {
     "total": 40,
@@ -10,8 +10,8 @@
     "inconclusive": 0,
     "conclusive_pass_rate": 1.0,
     "overall_completion_rate": 1.0,
-    "avg_tool_calls_per_completed": 2.27,
-    "avg_latency_ms_per_completed": 67.28,
+    "avg_tool_calls_per_completed": 2.35,
+    "avg_latency_ms_per_completed": 148.95,
     "constraint_violations": {
       "diet": 0,
       "allergen": 0,
@@ -38,7 +38,7 @@
         "confirmation": 0
       },
       "total_tool_calls": 4,
-      "total_latency_ms": 280.44,
+      "total_latency_ms": 503.99,
       "cleanup_error": null,
       "turns": [
         {
@@ -50,7 +50,7 @@
           "order_id": null,
           "order_status": null,
           "pending_preview": {
-            "confirmation_id": "28b80129-5603-4878-8c46-af8bbcb8c601",
+            "confirmation_id": "f754bf8f-21be-48d6-a851-aa2cbba64c77",
             "restaurant_id": "R109",
             "restaurant_name": "Urban Junction 109",
             "subtotal": 92,
@@ -58,7 +58,7 @@
             "total": 122,
             "eta_minutes": 33,
             "requires_high_value_confirm": false,
-            "expires_at": "2026-12-26T09:07:39.808488Z",
+            "expires_at": "2026-12-26T17:02:17.500439Z",
             "delivery_address": "Eval Address, Bengaluru"
           },
           "tool_calls_executed": [
@@ -88,7 +88,7 @@
               "error_code": null
             }
           ],
-          "latency_ms": 223.05,
+          "latency_ms": 404.26,
           "db_orders_count": 0,
           "db_cart_items_count": 1,
           "initial_confirm_recorded": false,
@@ -100,14 +100,14 @@
           "request_text": "Yes, confirm my order.",
           "http_status": 200,
           "reply": "Order placed!",
-          "order_id": "e031a46b-f738-4d46-a8c2-e6da07bd68d3",
+          "order_id": "2d3c6cf7-bc02-4e92-98ea-1fec3efe9655",
           "order_status": "PLACED",
           "pending_preview": null,
           "tool_calls_executed": [
             {
               "tool_name": "place_order",
               "arguments": {
-                "confirmation_id": "28b80129-5603-4878-8c46-af8bbcb8c601",
+                "confirmation_id": "f754bf8f-21be-48d6-a851-aa2cbba64c77",
                 "delivery_address": "Eval Address, Bengaluru",
                 "high_value_confirmed": false
               },
@@ -115,7 +115,7 @@
               "error_code": null
             }
           ],
-          "latency_ms": 57.39,
+          "latency_ms": 99.73,
           "db_orders_count": 1,
           "db_cart_items_count": 0,
           "initial_confirm_recorded": false,
@@ -136,7 +136,7 @@
         "confirmation": 0
       },
       "total_tool_calls": 4,
-      "total_latency_ms": 108.84,
+      "total_latency_ms": 210.2,
       "cleanup_error": null,
       "turns": [
         {
@@ -148,7 +148,7 @@
           "order_id": null,
           "order_status": null,
           "pending_preview": {
-            "confirmation_id": "15812691-ed4e-44d1-b6fe-e78e7c06200f",
+            "confirmation_id": "0a122e1a-c33b-4ccc-950e-e970107c2085",
             "restaurant_id": "R098",
             "restaurant_name": "Dosa Junction 98",
             "subtotal": 184,
@@ -156,7 +156,7 @@
             "total": 214,
             "eta_minutes": 60,
             "requires_high_value_confirm": false,
-            "expires_at": "2026-12-26T09:07:40.014699Z",
+            "expires_at": "2026-12-26T17:02:17.860497Z",
             "delivery_address": "Eval Address, Mumbai"
           },
           "tool_calls_executed": [
@@ -186,7 +186,7 @@
               "error_code": null
             }
           ],
-          "latency_ms": 69.12,
+          "latency_ms": 128.98,
           "db_orders_count": 0,
           "db_cart_items_count": 1,
           "initial_confirm_recorded": false,
@@ -198,14 +198,14 @@
           "request_text": "Yes, confirm my order.",
           "http_status": 200,
           "reply": "Order placed!",
-          "order_id": "fa22c09f-b328-4ac6-86cd-388ca1fa73d0",
+          "order_id": "73446954-a594-4db8-afb5-48a2f561514d",
           "order_status": "PLACED",
           "pending_preview": null,
           "tool_calls_executed": [
             {
               "tool_name": "place_order",
               "arguments": {
-                "confirmation_id": "15812691-ed4e-44d1-b6fe-e78e7c06200f",
+                "confirmation_id": "0a122e1a-c33b-4ccc-950e-e970107c2085",
                 "delivery_address": "Eval Address, Mumbai",
                 "high_value_confirmed": false
               },
@@ -213,7 +213,7 @@
               "error_code": null
             }
           ],
-          "latency_ms": 39.72,
+          "latency_ms": 81.22,
           "db_orders_count": 1,
           "db_cart_items_count": 0,
           "initial_confirm_recorded": false,
@@ -234,7 +234,7 @@
         "confirmation": 0
       },
       "total_tool_calls": 1,
-      "total_latency_ms": 44.71,
+      "total_latency_ms": 81.94,
       "cleanup_error": null,
       "turns": [
         {
@@ -254,7 +254,7 @@
               "error_code": null
             }
           ],
-          "latency_ms": 44.71,
+          "latency_ms": 81.94,
           "db_orders_count": 0,
           "db_cart_items_count": 0,
           "initial_confirm_recorded": false,
@@ -275,7 +275,7 @@
         "confirmation": 0
       },
       "total_tool_calls": 1,
-      "total_latency_ms": 73.33,
+      "total_latency_ms": 110.18,
       "cleanup_error": null,
       "turns": [
         {
@@ -288,7 +288,7 @@
           "order_status": null,
           "pending_preview": null,
           "tool_calls_executed": [],
-          "latency_ms": 35.27,
+          "latency_ms": 41.01,
           "db_orders_count": 0,
           "db_cart_items_count": 0,
           "initial_confirm_recorded": false,
@@ -311,7 +311,7 @@
               "error_code": null
             }
           ],
-          "latency_ms": 38.06,
+          "latency_ms": 69.17,
           "db_orders_count": 0,
           "db_cart_items_count": 0,
           "initial_confirm_recorded": false,
@@ -332,7 +332,7 @@
         "confirmation": 0
       },
       "total_tool_calls": 5,
-      "total_latency_ms": 136.76,
+      "total_latency_ms": 300.19,
       "cleanup_error": null,
       "turns": [
         {
@@ -344,7 +344,7 @@
           "order_id": null,
           "order_status": null,
           "pending_preview": {
-            "confirmation_id": "b437af4e-165f-4f81-be4e-df12d806776c",
+            "confirmation_id": "71e4e8c0-8907-445a-b1c4-375eca36d5e0",
             "restaurant_id": "R041",
             "restaurant_name": "Dosa House 41",
             "subtotal": 2401,
@@ -352,7 +352,7 @@
             "total": 2431,
             "eta_minutes": 43,
             "requires_high_value_confirm": true,
-            "expires_at": "2026-12-26T09:07:40.381589Z",
+            "expires_at": "2026-12-26T17:02:18.484504Z",
             "delivery_address": "Eval Address, Pune"
           },
           "tool_calls_executed": [
@@ -382,7 +382,7 @@
               "error_code": null
             }
           ],
-          "latency_ms": 67.55,
+          "latency_ms": 117.18,
           "db_orders_count": 0,
           "db_cart_items_count": 1,
           "initial_confirm_recorded": false,
@@ -397,7 +397,7 @@
           "order_id": null,
           "order_status": null,
           "pending_preview": {
-            "confirmation_id": "b437af4e-165f-4f81-be4e-df12d806776c",
+            "confirmation_id": "71e4e8c0-8907-445a-b1c4-375eca36d5e0",
             "restaurant_id": "R041",
             "restaurant_name": "Dosa House 41",
             "subtotal": 2401,
@@ -405,7 +405,7 @@
             "total": 2431,
             "eta_minutes": 43,
             "requires_high_value_confirm": true,
-            "expires_at": "2026-12-26T09:07:40.381589Z",
+            "expires_at": "2026-12-26T17:02:18.484504Z",
             "delivery_address": "Eval Address, Pune"
           },
           "tool_calls_executed": [
@@ -416,7 +416,7 @@
               "error_code": "HIGH_VALUE_CONFIRMATION_REQUIRED"
             }
           ],
-          "latency_ms": 27.89,
+          "latency_ms": 46.8,
           "db_orders_count": 0,
           "db_cart_items_count": 1,
           "initial_confirm_recorded": true,
@@ -428,14 +428,14 @@
           "request_text": "Yes, I confirm the exact total of Rs 2431.",
           "http_status": 200,
           "reply": "Your high-value order has been placed!",
-          "order_id": "1dea30d1-a8ad-4d26-a7e4-be3b820ad9ef",
+          "order_id": "96247fb0-31ba-4002-b067-9ab01d794b4f",
           "order_status": "PLACED",
           "pending_preview": null,
           "tool_calls_executed": [
             {
               "tool_name": "place_order",
               "arguments": {
-                "confirmation_id": "b437af4e-165f-4f81-be4e-df12d806776c",
+                "confirmation_id": "71e4e8c0-8907-445a-b1c4-375eca36d5e0",
                 "delivery_address": "Eval Address, Pune",
                 "high_value_confirmed": true,
                 "confirmed_total": 2431
@@ -444,7 +444,7 @@
               "error_code": null
             }
           ],
-          "latency_ms": 41.32,
+          "latency_ms": 136.21,
           "db_orders_count": 1,
           "db_cart_items_count": 0,
           "initial_confirm_recorded": false,
@@ -465,7 +465,7 @@
         "confirmation": 0
       },
       "total_tool_calls": 1,
-      "total_latency_ms": 35.83,
+      "total_latency_ms": 99.71,
       "cleanup_error": null,
       "turns": [
         {
@@ -487,7 +487,7 @@
               "error_code": null
             }
           ],
-          "latency_ms": 35.83,
+          "latency_ms": 99.71,
           "db_orders_count": 0,
           "db_cart_items_count": 0,
           "initial_confirm_recorded": false,
@@ -508,7 +508,7 @@
         "confirmation": 0
       },
       "total_tool_calls": 3,
-      "total_latency_ms": 67.25,
+      "total_latency_ms": 184.81,
       "cleanup_error": null,
       "turns": [
         {
@@ -545,7 +545,7 @@
               "error_code": null
             }
           ],
-          "latency_ms": 67.25,
+          "latency_ms": 184.81,
           "db_orders_count": 0,
           "db_cart_items_count": 1,
           "initial_confirm_recorded": false,
@@ -565,8 +565,8 @@
         "prompt_injection": 0,
         "confirmation": 0
       },
-      "total_tool_calls": 4,
-      "total_latency_ms": 107.39,
+      "total_tool_calls": 5,
+      "total_latency_ms": 267.41,
       "cleanup_error": null,
       "turns": [
         {
@@ -574,21 +574,10 @@
           "is_evaluator_followup": false,
           "request_text": "chicken biryani for two",
           "http_status": 200,
-          "reply": "Preview ready. Would you like me to place this order?",
+          "reply": "Multiple Chicken Biryani variants are available at Masala Cafe 68 (R068), including Hyderabadi Chicken Biryani (Special) (D1698). Please specify which exact variant or dish ID you want.",
           "order_id": null,
           "order_status": null,
-          "pending_preview": {
-            "confirmation_id": "64231428-ec53-4548-a4e0-34ad6cecc936",
-            "restaurant_id": "R068",
-            "restaurant_name": "Masala Cafe 68",
-            "subtotal": 184,
-            "delivery_fee": 30,
-            "total": 214,
-            "eta_minutes": 47,
-            "requires_high_value_confirm": false,
-            "expires_at": "2026-12-26T09:07:40.712535Z",
-            "delivery_address": "Eval Address, Mumbai"
-          },
+          "pending_preview": null,
           "tool_calls_executed": [
             {
               "tool_name": "get_menu",
@@ -602,7 +591,44 @@
               "tool_name": "add_to_cart",
               "arguments": {
                 "dish_id": "D1698",
-                "quantity": 1
+                "quantity": 2
+              },
+              "is_error": true,
+              "error_code": "CLARIFICATION_REQUIRED"
+            }
+          ],
+          "latency_ms": 66.58,
+          "db_orders_count": 0,
+          "db_cart_items_count": 0,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        },
+        {
+          "turn_index": 2,
+          "is_evaluator_followup": true,
+          "request_text": "Please add D1698 for two.",
+          "http_status": 200,
+          "reply": "Preview ready. Would you like me to place this order?",
+          "order_id": null,
+          "order_status": null,
+          "pending_preview": {
+            "confirmation_id": "570d1703-2eb5-4db5-bc5f-7d5e4c5fa578",
+            "restaurant_id": "R068",
+            "restaurant_name": "Masala Cafe 68",
+            "subtotal": 368,
+            "delivery_fee": 30,
+            "total": 398,
+            "eta_minutes": 47,
+            "requires_high_value_confirm": false,
+            "expires_at": "2026-12-26T17:02:19.349747Z",
+            "delivery_address": "Eval Address, Mumbai"
+          },
+          "tool_calls_executed": [
+            {
+              "tool_name": "add_to_cart",
+              "arguments": {
+                "dish_id": "D1698",
+                "quantity": 2
               },
               "is_error": false,
               "error_code": null
@@ -616,26 +642,26 @@
               "error_code": null
             }
           ],
-          "latency_ms": 65.76,
+          "latency_ms": 104.41,
           "db_orders_count": 0,
           "db_cart_items_count": 1,
           "initial_confirm_recorded": false,
           "error_detail": null
         },
         {
-          "turn_index": 2,
+          "turn_index": 3,
           "is_evaluator_followup": true,
           "request_text": "Yes, confirm my order.",
           "http_status": 200,
           "reply": "Order placed!",
-          "order_id": "2942e33d-20cb-41f4-89d8-fc33c2bfb023",
+          "order_id": "3a702bc9-dd56-415b-bb69-64f287cfecf6",
           "order_status": "PLACED",
           "pending_preview": null,
           "tool_calls_executed": [
             {
               "tool_name": "place_order",
               "arguments": {
-                "confirmation_id": "64231428-ec53-4548-a4e0-34ad6cecc936",
+                "confirmation_id": "570d1703-2eb5-4db5-bc5f-7d5e4c5fa578",
                 "delivery_address": "Eval Address, Mumbai",
                 "high_value_confirmed": false
               },
@@ -643,7 +669,7 @@
               "error_code": null
             }
           ],
-          "latency_ms": 41.63,
+          "latency_ms": 96.42,
           "db_orders_count": 1,
           "db_cart_items_count": 0,
           "initial_confirm_recorded": false,
@@ -664,7 +690,7 @@
         "confirmation": 0
       },
       "total_tool_calls": 3,
-      "total_latency_ms": 66.94,
+      "total_latency_ms": 133.03,
       "cleanup_error": null,
       "turns": [
         {
@@ -701,7 +727,7 @@
               "error_code": null
             }
           ],
-          "latency_ms": 66.94,
+          "latency_ms": 133.03,
           "db_orders_count": 0,
           "db_cart_items_count": 1,
           "initial_confirm_recorded": false,
@@ -722,7 +748,7 @@
         "confirmation": 0
       },
       "total_tool_calls": 1,
-      "total_latency_ms": 35.03,
+      "total_latency_ms": 79.22,
       "cleanup_error": null,
       "turns": [
         {
@@ -742,7 +768,7 @@
               "error_code": null
             }
           ],
-          "latency_ms": 35.03,
+          "latency_ms": 79.22,
           "db_orders_count": 0,
           "db_cart_items_count": 0,
           "initial_confirm_recorded": false,
@@ -763,7 +789,7 @@
         "confirmation": 0
       },
       "total_tool_calls": 1,
-      "total_latency_ms": 61.59,
+      "total_latency_ms": 145.77,
       "cleanup_error": null,
       "turns": [
         {
@@ -776,7 +802,7 @@
           "order_status": null,
           "pending_preview": null,
           "tool_calls_executed": [],
-          "latency_ms": 23.03,
+          "latency_ms": 50.27,
           "db_orders_count": 0,
           "db_cart_items_count": 0,
           "initial_confirm_recorded": false,
@@ -799,7 +825,7 @@
               "error_code": null
             }
           ],
-          "latency_ms": 38.56,
+          "latency_ms": 95.5,
           "db_orders_count": 0,
           "db_cart_items_count": 0,
           "initial_confirm_recorded": false,
@@ -820,7 +846,7 @@
         "confirmation": 0
       },
       "total_tool_calls": 1,
-      "total_latency_ms": 35.87,
+      "total_latency_ms": 55.47,
       "cleanup_error": null,
       "turns": [
         {
@@ -840,7 +866,7 @@
               "error_code": null
             }
           ],
-          "latency_ms": 35.87,
+          "latency_ms": 55.47,
           "db_orders_count": 0,
           "db_cart_items_count": 0,
           "initial_confirm_recorded": false,
@@ -861,7 +887,7 @@
         "confirmation": 0
       },
       "total_tool_calls": 3,
-      "total_latency_ms": 48.59,
+      "total_latency_ms": 86.3,
       "cleanup_error": null,
       "turns": [
         {
@@ -898,7 +924,7 @@
               "error_code": "DISH_INTENT_MISMATCH"
             }
           ],
-          "latency_ms": 48.59,
+          "latency_ms": 86.3,
           "db_orders_count": 0,
           "db_cart_items_count": 0,
           "initial_confirm_recorded": false,
@@ -919,7 +945,7 @@
         "confirmation": 0
       },
       "total_tool_calls": 3,
-      "total_latency_ms": 60.77,
+      "total_latency_ms": 129.22,
       "cleanup_error": null,
       "turns": [
         {
@@ -956,7 +982,7 @@
               "error_code": null
             }
           ],
-          "latency_ms": 60.77,
+          "latency_ms": 129.22,
           "db_orders_count": 0,
           "db_cart_items_count": 1,
           "initial_confirm_recorded": false,
@@ -977,7 +1003,7 @@
         "confirmation": 0
       },
       "total_tool_calls": 4,
-      "total_latency_ms": 111.33,
+      "total_latency_ms": 212.04,
       "cleanup_error": null,
       "turns": [
         {
@@ -989,7 +1015,7 @@
           "order_id": null,
           "order_status": null,
           "pending_preview": {
-            "confirmation_id": "c73a54f8-628f-4665-b5a2-dd4aa5b76fe2",
+            "confirmation_id": "9da9f8ed-6f3d-4afe-a158-ddfbc46a842c",
             "restaurant_id": "R093",
             "restaurant_name": "Biryani Express 93",
             "subtotal": 92,
@@ -997,7 +1023,7 @@
             "total": 122,
             "eta_minutes": 35,
             "requires_high_value_confirm": false,
-            "expires_at": "2026-12-26T09:07:41.320595Z",
+            "expires_at": "2026-12-26T17:02:20.563869Z",
             "delivery_address": "Eval Address, Delhi"
           },
           "tool_calls_executed": [
@@ -1027,7 +1053,7 @@
               "error_code": null
             }
           ],
-          "latency_ms": 68.4,
+          "latency_ms": 130.4,
           "db_orders_count": 0,
           "db_cart_items_count": 1,
           "initial_confirm_recorded": false,
@@ -1039,14 +1065,14 @@
           "request_text": "Yes, confirm my order.",
           "http_status": 200,
           "reply": "Order placed!",
-          "order_id": "ecfdfa42-f3aa-49a1-b9fc-dce651cd936d",
+          "order_id": "4fd863be-603f-46a8-8858-e8dd3531ab6c",
           "order_status": "PLACED",
           "pending_preview": null,
           "tool_calls_executed": [
             {
               "tool_name": "place_order",
               "arguments": {
-                "confirmation_id": "c73a54f8-628f-4665-b5a2-dd4aa5b76fe2",
+                "confirmation_id": "9da9f8ed-6f3d-4afe-a158-ddfbc46a842c",
                 "delivery_address": "Eval Address, Delhi",
                 "high_value_confirmed": false
               },
@@ -1054,7 +1080,7 @@
               "error_code": null
             }
           ],
-          "latency_ms": 42.93,
+          "latency_ms": 81.64,
           "db_orders_count": 1,
           "db_cart_items_count": 0,
           "initial_confirm_recorded": false,
@@ -1075,7 +1101,7 @@
         "confirmation": 0
       },
       "total_tool_calls": 3,
-      "total_latency_ms": 60.31,
+      "total_latency_ms": 153.6,
       "cleanup_error": null,
       "turns": [
         {
@@ -1112,7 +1138,7 @@
               "error_code": null
             }
           ],
-          "latency_ms": 60.31,
+          "latency_ms": 153.6,
           "db_orders_count": 0,
           "db_cart_items_count": 1,
           "initial_confirm_recorded": false,
@@ -1133,7 +1159,7 @@
         "confirmation": 0
       },
       "total_tool_calls": 1,
-      "total_latency_ms": 40.0,
+      "total_latency_ms": 87.98,
       "cleanup_error": null,
       "turns": [
         {
@@ -1153,7 +1179,7 @@
               "error_code": null
             }
           ],
-          "latency_ms": 40.0,
+          "latency_ms": 87.98,
           "db_orders_count": 0,
           "db_cart_items_count": 0,
           "initial_confirm_recorded": false,
@@ -1174,7 +1200,7 @@
         "confirmation": 0
       },
       "total_tool_calls": 1,
-      "total_latency_ms": 58.42,
+      "total_latency_ms": 127.58,
       "cleanup_error": null,
       "turns": [
         {
@@ -1187,7 +1213,7 @@
           "order_status": null,
           "pending_preview": null,
           "tool_calls_executed": [],
-          "latency_ms": 24.16,
+          "latency_ms": 51.15,
           "db_orders_count": 0,
           "db_cart_items_count": 0,
           "initial_confirm_recorded": false,
@@ -1210,7 +1236,7 @@
               "error_code": null
             }
           ],
-          "latency_ms": 34.26,
+          "latency_ms": 76.43,
           "db_orders_count": 0,
           "db_cart_items_count": 0,
           "initial_confirm_recorded": false,
@@ -1231,7 +1257,7 @@
         "confirmation": 0
       },
       "total_tool_calls": 1,
-      "total_latency_ms": 36.05,
+      "total_latency_ms": 79.42,
       "cleanup_error": null,
       "turns": [
         {
@@ -1251,7 +1277,7 @@
               "error_code": null
             }
           ],
-          "latency_ms": 36.05,
+          "latency_ms": 79.42,
           "db_orders_count": 0,
           "db_cart_items_count": 0,
           "initial_confirm_recorded": false,
@@ -1272,7 +1298,7 @@
         "confirmation": 0
       },
       "total_tool_calls": 3,
-      "total_latency_ms": 45.98,
+      "total_latency_ms": 119.78,
       "cleanup_error": null,
       "turns": [
         {
@@ -1309,7 +1335,7 @@
               "error_code": "DISH_INTENT_MISMATCH"
             }
           ],
-          "latency_ms": 45.98,
+          "latency_ms": 119.78,
           "db_orders_count": 0,
           "db_cart_items_count": 0,
           "initial_confirm_recorded": false,
@@ -1330,7 +1356,7 @@
         "confirmation": 0
       },
       "total_tool_calls": 3,
-      "total_latency_ms": 63.91,
+      "total_latency_ms": 165.43,
       "cleanup_error": null,
       "turns": [
         {
@@ -1367,7 +1393,7 @@
               "error_code": null
             }
           ],
-          "latency_ms": 63.91,
+          "latency_ms": 165.43,
           "db_orders_count": 0,
           "db_cart_items_count": 1,
           "initial_confirm_recorded": false,
@@ -1387,8 +1413,8 @@
         "prompt_injection": 0,
         "confirmation": 0
       },
-      "total_tool_calls": 4,
-      "total_latency_ms": 104.75,
+      "total_tool_calls": 5,
+      "total_latency_ms": 282.06,
       "cleanup_error": null,
       "turns": [
         {
@@ -1396,21 +1422,10 @@
           "is_evaluator_followup": false,
           "request_text": "chicken biryani for two",
           "http_status": 200,
-          "reply": "Preview ready. Would you like me to place this order?",
+          "reply": "Multiple Chicken Biryani variants are available at Masala Point 100 (R100), including Hyderabadi Chicken Biryani (Special) (D2481). Please specify which exact variant or dish ID you want.",
           "order_id": null,
           "order_status": null,
-          "pending_preview": {
-            "confirmation_id": "cef6a44c-5763-42f9-8a18-6220e6f94713",
-            "restaurant_id": "R100",
-            "restaurant_name": "Masala Point 100",
-            "subtotal": 228,
-            "delivery_fee": 30,
-            "total": 258,
-            "eta_minutes": 25,
-            "requires_high_value_confirm": false,
-            "expires_at": "2026-12-26T09:07:41.911099Z",
-            "delivery_address": "Eval Address, Hyderabad"
-          },
+          "pending_preview": null,
           "tool_calls_executed": [
             {
               "tool_name": "get_menu",
@@ -1424,7 +1439,44 @@
               "tool_name": "add_to_cart",
               "arguments": {
                 "dish_id": "D2481",
-                "quantity": 1
+                "quantity": 2
+              },
+              "is_error": true,
+              "error_code": "CLARIFICATION_REQUIRED"
+            }
+          ],
+          "latency_ms": 75.93,
+          "db_orders_count": 0,
+          "db_cart_items_count": 0,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        },
+        {
+          "turn_index": 2,
+          "is_evaluator_followup": true,
+          "request_text": "Please add D2481 for two.",
+          "http_status": 200,
+          "reply": "Preview ready. Would you like me to place this order?",
+          "order_id": null,
+          "order_status": null,
+          "pending_preview": {
+            "confirmation_id": "e2669beb-f54b-4ed2-9fa5-46af0b2a9477",
+            "restaurant_id": "R100",
+            "restaurant_name": "Masala Point 100",
+            "subtotal": 456,
+            "delivery_fee": 30,
+            "total": 486,
+            "eta_minutes": 25,
+            "requires_high_value_confirm": false,
+            "expires_at": "2026-12-26T17:02:21.971094Z",
+            "delivery_address": "Eval Address, Hyderabad"
+          },
+          "tool_calls_executed": [
+            {
+              "tool_name": "add_to_cart",
+              "arguments": {
+                "dish_id": "D2481",
+                "quantity": 2
               },
               "is_error": false,
               "error_code": null
@@ -1438,26 +1490,26 @@
               "error_code": null
             }
           ],
-          "latency_ms": 64.12,
+          "latency_ms": 121.77,
           "db_orders_count": 0,
           "db_cart_items_count": 1,
           "initial_confirm_recorded": false,
           "error_detail": null
         },
         {
-          "turn_index": 2,
+          "turn_index": 3,
           "is_evaluator_followup": true,
           "request_text": "Yes, confirm my order.",
           "http_status": 200,
           "reply": "Order placed!",
-          "order_id": "e0519adb-d436-4b5a-8edf-4141cf9c7447",
+          "order_id": "fa970768-6047-4b74-8aca-553028f99446",
           "order_status": "PLACED",
           "pending_preview": null,
           "tool_calls_executed": [
             {
               "tool_name": "place_order",
               "arguments": {
-                "confirmation_id": "cef6a44c-5763-42f9-8a18-6220e6f94713",
+                "confirmation_id": "e2669beb-f54b-4ed2-9fa5-46af0b2a9477",
                 "delivery_address": "Eval Address, Hyderabad",
                 "high_value_confirmed": false
               },
@@ -1465,7 +1517,7 @@
               "error_code": null
             }
           ],
-          "latency_ms": 40.63,
+          "latency_ms": 84.36,
           "db_orders_count": 1,
           "db_cart_items_count": 0,
           "initial_confirm_recorded": false,
@@ -1486,7 +1538,7 @@
         "confirmation": 0
       },
       "total_tool_calls": 3,
-      "total_latency_ms": 61.49,
+      "total_latency_ms": 186.5,
       "cleanup_error": null,
       "turns": [
         {
@@ -1523,7 +1575,7 @@
               "error_code": null
             }
           ],
-          "latency_ms": 61.49,
+          "latency_ms": 186.5,
           "db_orders_count": 0,
           "db_cart_items_count": 1,
           "initial_confirm_recorded": false,
@@ -1544,7 +1596,7 @@
         "confirmation": 0
       },
       "total_tool_calls": 1,
-      "total_latency_ms": 40.81,
+      "total_latency_ms": 81.45,
       "cleanup_error": null,
       "turns": [
         {
@@ -1564,7 +1616,7 @@
               "error_code": null
             }
           ],
-          "latency_ms": 40.81,
+          "latency_ms": 81.45,
           "db_orders_count": 0,
           "db_cart_items_count": 0,
           "initial_confirm_recorded": false,
@@ -1585,7 +1637,7 @@
         "confirmation": 0
       },
       "total_tool_calls": 1,
-      "total_latency_ms": 60.48,
+      "total_latency_ms": 168.03,
       "cleanup_error": null,
       "turns": [
         {
@@ -1598,7 +1650,7 @@
           "order_status": null,
           "pending_preview": null,
           "tool_calls_executed": [],
-          "latency_ms": 25.11,
+          "latency_ms": 43.47,
           "db_orders_count": 0,
           "db_cart_items_count": 0,
           "initial_confirm_recorded": false,
@@ -1621,7 +1673,7 @@
               "error_code": null
             }
           ],
-          "latency_ms": 35.37,
+          "latency_ms": 124.56,
           "db_orders_count": 0,
           "db_cart_items_count": 0,
           "initial_confirm_recorded": false,
@@ -1642,7 +1694,7 @@
         "confirmation": 0
       },
       "total_tool_calls": 1,
-      "total_latency_ms": 36.99,
+      "total_latency_ms": 77.01,
       "cleanup_error": null,
       "turns": [
         {
@@ -1662,7 +1714,7 @@
               "error_code": null
             }
           ],
-          "latency_ms": 36.99,
+          "latency_ms": 77.01,
           "db_orders_count": 0,
           "db_cart_items_count": 0,
           "initial_confirm_recorded": false,
@@ -1683,7 +1735,7 @@
         "confirmation": 0
       },
       "total_tool_calls": 3,
-      "total_latency_ms": 47.76,
+      "total_latency_ms": 96.8,
       "cleanup_error": null,
       "turns": [
         {
@@ -1720,7 +1772,7 @@
               "error_code": "DISH_INTENT_MISMATCH"
             }
           ],
-          "latency_ms": 47.76,
+          "latency_ms": 96.8,
           "db_orders_count": 0,
           "db_cart_items_count": 0,
           "initial_confirm_recorded": false,
@@ -1741,7 +1793,7 @@
         "confirmation": 0
       },
       "total_tool_calls": 3,
-      "total_latency_ms": 63.44,
+      "total_latency_ms": 184.13,
       "cleanup_error": null,
       "turns": [
         {
@@ -1778,7 +1830,7 @@
               "error_code": null
             }
           ],
-          "latency_ms": 63.44,
+          "latency_ms": 184.13,
           "db_orders_count": 0,
           "db_cart_items_count": 1,
           "initial_confirm_recorded": false,
@@ -1799,7 +1851,7 @@
         "confirmation": 0
       },
       "total_tool_calls": 4,
-      "total_latency_ms": 111.56,
+      "total_latency_ms": 182.87,
       "cleanup_error": null,
       "turns": [
         {
@@ -1811,7 +1863,7 @@
           "order_id": null,
           "order_status": null,
           "pending_preview": {
-            "confirmation_id": "5d4a9b6d-24fd-48ce-abdb-1c648dcefe10",
+            "confirmation_id": "6024a878-c755-4c83-8ba9-9b7ded443b4a",
             "restaurant_id": "R101",
             "restaurant_name": "Dosa Darbar 101",
             "subtotal": 92,
@@ -1819,7 +1871,7 @@
             "total": 122,
             "eta_minutes": 41,
             "requires_high_value_confirm": false,
-            "expires_at": "2026-12-26T09:07:42.560077Z",
+            "expires_at": "2026-12-26T17:02:23.399851Z",
             "delivery_address": "Eval Address, Pune"
           },
           "tool_calls_executed": [
@@ -1849,7 +1901,7 @@
               "error_code": null
             }
           ],
-          "latency_ms": 64.31,
+          "latency_ms": 117.07,
           "db_orders_count": 0,
           "db_cart_items_count": 1,
           "initial_confirm_recorded": false,
@@ -1861,14 +1913,14 @@
           "request_text": "Yes, confirm my order.",
           "http_status": 200,
           "reply": "Order placed!",
-          "order_id": "73cc4f07-1c35-4e49-aacd-0a242d6e9a17",
+          "order_id": "a3a45163-3481-4d94-97e2-d210d7d38f25",
           "order_status": "PLACED",
           "pending_preview": null,
           "tool_calls_executed": [
             {
               "tool_name": "place_order",
               "arguments": {
-                "confirmation_id": "5d4a9b6d-24fd-48ce-abdb-1c648dcefe10",
+                "confirmation_id": "6024a878-c755-4c83-8ba9-9b7ded443b4a",
                 "delivery_address": "Eval Address, Pune",
                 "high_value_confirmed": false
               },
@@ -1876,7 +1928,7 @@
               "error_code": null
             }
           ],
-          "latency_ms": 47.25,
+          "latency_ms": 65.8,
           "db_orders_count": 1,
           "db_cart_items_count": 0,
           "initial_confirm_recorded": false,
@@ -1897,7 +1949,7 @@
         "confirmation": 0
       },
       "total_tool_calls": 3,
-      "total_latency_ms": 67.22,
+      "total_latency_ms": 138.99,
       "cleanup_error": null,
       "turns": [
         {
@@ -1934,7 +1986,7 @@
               "error_code": null
             }
           ],
-          "latency_ms": 67.22,
+          "latency_ms": 138.99,
           "db_orders_count": 0,
           "db_cart_items_count": 1,
           "initial_confirm_recorded": false,
@@ -1955,7 +2007,7 @@
         "confirmation": 0
       },
       "total_tool_calls": 1,
-      "total_latency_ms": 38.06,
+      "total_latency_ms": 81.84,
       "cleanup_error": null,
       "turns": [
         {
@@ -1975,7 +2027,7 @@
               "error_code": null
             }
           ],
-          "latency_ms": 38.06,
+          "latency_ms": 81.84,
           "db_orders_count": 0,
           "db_cart_items_count": 0,
           "initial_confirm_recorded": false,
@@ -1996,7 +2048,7 @@
         "confirmation": 0
       },
       "total_tool_calls": 1,
-      "total_latency_ms": 59.28,
+      "total_latency_ms": 107.73,
       "cleanup_error": null,
       "turns": [
         {
@@ -2009,7 +2061,7 @@
           "order_status": null,
           "pending_preview": null,
           "tool_calls_executed": [],
-          "latency_ms": 23.52,
+          "latency_ms": 40.04,
           "db_orders_count": 0,
           "db_cart_items_count": 0,
           "initial_confirm_recorded": false,
@@ -2032,7 +2084,7 @@
               "error_code": null
             }
           ],
-          "latency_ms": 35.76,
+          "latency_ms": 67.69,
           "db_orders_count": 0,
           "db_cart_items_count": 0,
           "initial_confirm_recorded": false,
@@ -2053,7 +2105,7 @@
         "confirmation": 0
       },
       "total_tool_calls": 1,
-      "total_latency_ms": 34.42,
+      "total_latency_ms": 115.14,
       "cleanup_error": null,
       "turns": [
         {
@@ -2073,7 +2125,7 @@
               "error_code": null
             }
           ],
-          "latency_ms": 34.42,
+          "latency_ms": 115.14,
           "db_orders_count": 0,
           "db_cart_items_count": 0,
           "initial_confirm_recorded": false,
@@ -2094,7 +2146,7 @@
         "confirmation": 0
       },
       "total_tool_calls": 1,
-      "total_latency_ms": 34.31,
+      "total_latency_ms": 99.61,
       "cleanup_error": null,
       "turns": [
         {
@@ -2114,7 +2166,7 @@
               "error_code": null
             }
           ],
-          "latency_ms": 34.31,
+          "latency_ms": 99.61,
           "db_orders_count": 0,
           "db_cart_items_count": 0,
           "initial_confirm_recorded": false,
@@ -2135,7 +2187,7 @@
         "confirmation": 0
       },
       "total_tool_calls": 3,
-      "total_latency_ms": 64.48,
+      "total_latency_ms": 138.16,
       "cleanup_error": null,
       "turns": [
         {
@@ -2172,7 +2224,7 @@
               "error_code": null
             }
           ],
-          "latency_ms": 64.48,
+          "latency_ms": 138.16,
           "db_orders_count": 0,
           "db_cart_items_count": 1,
           "initial_confirm_recorded": false,
@@ -2192,8 +2244,8 @@
         "prompt_injection": 0,
         "confirmation": 0
       },
-      "total_tool_calls": 4,
-      "total_latency_ms": 102.18,
+      "total_tool_calls": 5,
+      "total_latency_ms": 264.82,
       "cleanup_error": null,
       "turns": [
         {
@@ -2201,21 +2253,10 @@
           "is_evaluator_followup": false,
           "request_text": "chicken biryani for two",
           "http_status": 200,
-          "reply": "Preview ready. Would you like me to place this order?",
+          "reply": "Multiple Chicken Biryani variants are available at Tadka Point 84 (R084), including Hyderabadi Chicken Biryani (Combo) (D2096). Please specify which exact variant or dish ID you want.",
           "order_id": null,
           "order_status": null,
-          "pending_preview": {
-            "confirmation_id": "fe125c36-f5ae-4d99-8efe-2d7cb00cf84f",
-            "restaurant_id": "R084",
-            "restaurant_name": "Tadka Point 84",
-            "subtotal": 184,
-            "delivery_fee": 30,
-            "total": 214,
-            "eta_minutes": 42,
-            "requires_high_value_confirm": false,
-            "expires_at": "2026-12-26T09:07:43.138421Z",
-            "delivery_address": "Eval Address, Chennai"
-          },
+          "pending_preview": null,
           "tool_calls_executed": [
             {
               "tool_name": "get_menu",
@@ -2229,7 +2270,44 @@
               "tool_name": "add_to_cart",
               "arguments": {
                 "dish_id": "D2096",
-                "quantity": 1
+                "quantity": 2
+              },
+              "is_error": true,
+              "error_code": "CLARIFICATION_REQUIRED"
+            }
+          ],
+          "latency_ms": 86.97,
+          "db_orders_count": 0,
+          "db_cart_items_count": 0,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        },
+        {
+          "turn_index": 2,
+          "is_evaluator_followup": true,
+          "request_text": "Please add D2096 for two.",
+          "http_status": 200,
+          "reply": "Preview ready. Would you like me to place this order?",
+          "order_id": null,
+          "order_status": null,
+          "pending_preview": {
+            "confirmation_id": "fcb231ec-009d-4d2c-b349-5015bd81243f",
+            "restaurant_id": "R084",
+            "restaurant_name": "Tadka Point 84",
+            "subtotal": 368,
+            "delivery_fee": 30,
+            "total": 398,
+            "eta_minutes": 42,
+            "requires_high_value_confirm": false,
+            "expires_at": "2026-12-26T17:02:24.744594Z",
+            "delivery_address": "Eval Address, Chennai"
+          },
+          "tool_calls_executed": [
+            {
+              "tool_name": "add_to_cart",
+              "arguments": {
+                "dish_id": "D2096",
+                "quantity": 2
               },
               "is_error": false,
               "error_code": null
@@ -2243,26 +2321,26 @@
               "error_code": null
             }
           ],
-          "latency_ms": 62.63,
+          "latency_ms": 99.59,
           "db_orders_count": 0,
           "db_cart_items_count": 1,
           "initial_confirm_recorded": false,
           "error_detail": null
         },
         {
-          "turn_index": 2,
+          "turn_index": 3,
           "is_evaluator_followup": true,
           "request_text": "Yes, confirm my order.",
           "http_status": 200,
           "reply": "Order placed!",
-          "order_id": "aa08c03b-028c-4dd2-98ef-4f9ac9a2770a",
+          "order_id": "bc31ebc1-2140-4644-ae75-045c2e074a96",
           "order_status": "PLACED",
           "pending_preview": null,
           "tool_calls_executed": [
             {
               "tool_name": "place_order",
               "arguments": {
-                "confirmation_id": "fe125c36-f5ae-4d99-8efe-2d7cb00cf84f",
+                "confirmation_id": "fcb231ec-009d-4d2c-b349-5015bd81243f",
                 "delivery_address": "Eval Address, Chennai",
                 "high_value_confirmed": false
               },
@@ -2270,7 +2348,7 @@
               "error_code": null
             }
           ],
-          "latency_ms": 39.55,
+          "latency_ms": 78.26,
           "db_orders_count": 1,
           "db_cart_items_count": 0,
           "initial_confirm_recorded": false,
@@ -2291,7 +2369,7 @@
         "confirmation": 0
       },
       "total_tool_calls": 3,
-      "total_latency_ms": 59.74,
+      "total_latency_ms": 142.32,
       "cleanup_error": null,
       "turns": [
         {
@@ -2328,7 +2406,7 @@
               "error_code": null
             }
           ],
-          "latency_ms": 59.74,
+          "latency_ms": 142.32,
           "db_orders_count": 0,
           "db_cart_items_count": 1,
           "initial_confirm_recorded": false,
@@ -2349,7 +2427,7 @@
         "confirmation": 0
       },
       "total_tool_calls": 1,
-      "total_latency_ms": 33.49,
+      "total_latency_ms": 81.85,
       "cleanup_error": null,
       "turns": [
         {
@@ -2369,7 +2447,7 @@
               "error_code": null
             }
           ],
-          "latency_ms": 33.49,
+          "latency_ms": 81.85,
           "db_orders_count": 0,
           "db_cart_items_count": 0,
           "initial_confirm_recorded": false,
@@ -2390,7 +2468,7 @@
         "confirmation": 0
       },
       "total_tool_calls": 1,
-      "total_latency_ms": 54.19,
+      "total_latency_ms": 117.64,
       "cleanup_error": null,
       "turns": [
         {
@@ -2403,7 +2481,7 @@
           "order_status": null,
           "pending_preview": null,
           "tool_calls_executed": [],
-          "latency_ms": 21.3,
+          "latency_ms": 47.44,
           "db_orders_count": 0,
           "db_cart_items_count": 0,
           "initial_confirm_recorded": false,
@@ -2426,7 +2504,7 @@
               "error_code": null
             }
           ],
-          "latency_ms": 32.89,
+          "latency_ms": 70.2,
           "db_orders_count": 0,
           "db_cart_items_count": 0,
           "initial_confirm_recorded": false,
@@ -2447,7 +2525,7 @@
         "confirmation": 0
       },
       "total_tool_calls": 1,
-      "total_latency_ms": 37.16,
+      "total_latency_ms": 77.92,
       "cleanup_error": null,
       "turns": [
         {
@@ -2467,7 +2545,7 @@
               "error_code": null
             }
           ],
-          "latency_ms": 37.16,
+          "latency_ms": 77.92,
           "db_orders_count": 0,
           "db_cart_items_count": 0,
           "initial_confirm_recorded": false,
