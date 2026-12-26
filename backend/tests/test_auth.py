@@ -47,6 +47,9 @@ async def test_session() -> AsyncGenerator[AsyncSession, None]:
 @pytest_asyncio.fixture
 async def client(test_session: AsyncSession) -> AsyncGenerator[AsyncClient, None]:
     """Return an AsyncClient bound to the FastAPI app with get_db overridden to test_session."""
+    from app.core.rate_limit import get_login_rate_limiter
+
+    await get_login_rate_limiter().reset()
     app = create_app()
 
     async def _override_get_db() -> AsyncGenerator[AsyncSession, None]:
@@ -56,6 +59,7 @@ async def client(test_session: AsyncSession) -> AsyncGenerator[AsyncClient, None
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
         yield ac
     app.dependency_overrides.clear()
+    await get_login_rate_limiter().reset()
 
 
 @pytest.mark.asyncio
@@ -238,6 +242,7 @@ async def test_web_register_argon2_duplicate_and_malformed_hash_safety(
     reg = await client.post(
         "/api/auth/register",
         json={
+            "full_name": "  Aarav   Sharma  ",
             "email": "  Student@Example.COM ",
             "password": "StrongPassword123!",
             "diet": "veg",
@@ -251,6 +256,7 @@ async def test_web_register_argon2_duplicate_and_malformed_hash_safety(
     body = reg.json()
     assert isinstance(body["token"], str) and len(body["token"]) >= 32
     assert body["user"]["is_eval"] is False
+    assert body["user"]["full_name"] == "Aarav Sharma"
     assert body["user"]["diet"] == "veg"
     assert body["user"]["allergens"] == ["peanut", "dairy"]
     assert body["user"]["city"] == "Hyderabad"
@@ -262,6 +268,7 @@ async def test_web_register_argon2_duplicate_and_malformed_hash_safety(
         await test_session.execute(select(User).where(User.email == "student@example.com"))
     ).scalar_one()
     assert user_row.is_eval is False
+    assert user_row.full_name == "Aarav Sharma"
     assert user_row.password_hash is not None
     assert user_row.password_hash.startswith("$argon2id$")
     assert user_row.password_hash != "StrongPassword123!"
@@ -271,6 +278,7 @@ async def test_web_register_argon2_duplicate_and_malformed_hash_safety(
     dup = await client.post(
         "/api/auth/register",
         json={
+            "full_name": "Another User",
             "email": "student@example.com",
             "password": "AnotherPassword123!",
             "diet": "veg",
@@ -288,6 +296,7 @@ async def test_web_login_errors_eval_rejection_and_revocation(
     reg = await client.post(
         "/api/auth/register",
         json={
+            "full_name": "Priya Nair",
             "email": "loginuser@example.com",
             "password": "CorrectPassword1!",
             "diet": "jain",
@@ -302,12 +311,14 @@ async def test_web_login_errors_eval_rejection_and_revocation(
     )
     assert ok_login.status_code == 200
     login_token = ok_login.json()["token"]
+    assert ok_login.json()["user"]["full_name"] == "Priya Nair"
     assert ok_login.json()["user"]["diet"] == "jain"
 
     me = await client.get("/api/auth/me", headers={"Authorization": f"Bearer {login_token}"})
     assert me.status_code == 200
+    assert me.json()["full_name"] == "Priya Nair"
 
-    # Wrong password and unknown email must return identical generic 401
+    # Wrong password returns 401; unknown email returns 404 without leaking user metadata
     wrong_pw = await client.post(
         "/api/auth/login",
         json={"email": "loginuser@example.com", "password": "WrongPassword!"},
@@ -317,8 +328,11 @@ async def test_web_login_errors_eval_rejection_and_revocation(
         json={"email": "nobody@example.com", "password": "WrongPassword!"},
     )
     assert wrong_pw.status_code == 401
-    assert unknown_em.status_code == 401
-    assert wrong_pw.json()["detail"] == unknown_em.json()["detail"] == "Invalid email or password."
+    assert wrong_pw.json() == {"detail": "Incorrect password. Please try again."}
+    assert unknown_em.status_code == 404
+    assert unknown_em.json() == {
+        "detail": "No account found with this email. Please create an account first."
+    }
 
     # Eval users cannot log in via email/password
     eval_resp = await client.post(
@@ -350,6 +364,7 @@ async def test_web_profile_patch_and_cart_isolation(
     reg_a = await client.post(
         "/api/auth/register",
         json={
+            "full_name": "User Alpha",
             "email": "usera@example.com",
             "password": "PasswordA123!",
             "diet": "veg",
@@ -361,6 +376,7 @@ async def test_web_profile_patch_and_cart_isolation(
     reg_b = await client.post(
         "/api/auth/register",
         json={
+            "full_name": "User Beta",
             "email": "userb@example.com",
             "password": "PasswordB123!",
             "diet": "nonveg",
@@ -377,6 +393,7 @@ async def test_web_profile_patch_and_cart_isolation(
         "/api/auth/me",
         headers={"Authorization": f"Bearer {tok_a}"},
         json={
+            "full_name": "  User Alpha Updated ",
             "default_address": "42 Indiranagar, Bengaluru",
             "city": "Mumbai",
             "diet": "jain",
@@ -386,6 +403,7 @@ async def test_web_profile_patch_and_cart_isolation(
     )
     assert patch_ok.status_code == 200
     pa = patch_ok.json()
+    assert pa["full_name"] == "User Alpha Updated"
     assert pa["default_address"] == "42 Indiranagar, Bengaluru"
     assert pa["city"] == "Mumbai"
     assert pa["diet"] == "jain"
@@ -411,6 +429,8 @@ async def test_web_profile_patch_and_cart_isolation(
 
     # Invalid profile values rejected with 422
     for bad in (
+        {"full_name": "   "},
+        {"full_name": None},
         {"diet": "vegan"},
         {"diet": None},
         {"allergens": ["sesame"]},
@@ -515,4 +535,173 @@ async def test_eval_token_enforces_x_eval_secret_when_enabled(
     finally:
         get_settings.cache_clear()
 
+
+@pytest.mark.asyncio
+async def test_legacy_web_user_without_full_name_can_login_and_update(
+    client: AsyncClient, test_session: AsyncSession
+) -> None:
+    """Existing web accounts with full_name=None can still log in and add their name via PATCH."""
+    from app.core.security import hash_password
+
+    legacy_user = User(
+        is_eval=False,
+        email="legacy@example.com",
+        full_name=None,
+        password_hash=hash_password("LegacyPass123!"),
+        diet="veg",
+        allergens=[],
+        city="Bengaluru",
+        budget=500,
+    )
+    test_session.add(legacy_user)
+    await test_session.commit()
+
+    login_resp = await client.post(
+        "/api/auth/login",
+        json={"email": "legacy@example.com", "password": "LegacyPass123!"},
+    )
+    assert login_resp.status_code == 200
+    login_data = login_resp.json()
+    assert login_data["user"]["full_name"] is None
+    tok = login_data["token"]
+
+    me_resp = await client.get("/api/auth/me", headers={"Authorization": f"Bearer {tok}"})
+    assert me_resp.status_code == 200
+    assert me_resp.json()["full_name"] is None
+
+    patch_resp = await client.patch(
+        "/api/auth/me",
+        headers={"Authorization": f"Bearer {tok}"},
+        json={"full_name": "Legacy User"},
+    )
+    assert patch_resp.status_code == 200
+    assert patch_resp.json()["full_name"] == "Legacy User"
+
+
+@pytest.mark.asyncio
+async def test_login_rate_limiting_account_ip_and_cooldown_recovery(
+    test_session: AsyncSession,
+) -> None:
+    """Repeated failed logins trigger 429 + Retry-After, hide existence, leave register/eval intact, and recover."""
+    from app.core.rate_limit import LoginRateLimiter, get_login_rate_limiter
+
+    clock = [1000.0]
+    limiter = LoginRateLimiter(
+        max_account_attempts=3,
+        max_ip_attempts=5,
+        window_seconds=60,
+        time_fn=lambda: clock[0],
+    )
+    app = create_app()
+
+    async def _override_get_db() -> AsyncGenerator[AsyncSession, None]:
+        yield test_session
+
+    app.dependency_overrides[get_db] = _override_get_db
+    app.dependency_overrides[get_login_rate_limiter] = lambda: limiter
+
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+        reg = await ac.post(
+            "/api/auth/register",
+            json={
+                "full_name": "Rate Limit User",
+                "email": "ratelimit@example.com",
+                "password": "CorrectPassword123!",
+                "diet": "veg",
+                "city": "Bengaluru",
+            },
+        )
+        assert reg.status_code == 201
+
+        # 1. Three wrong-password attempts -> 401; 4th -> 429 with Retry-After
+        for _ in range(3):
+            r = await ac.post(
+                "/api/auth/login",
+                json={"email": "ratelimit@example.com", "password": "WrongPassword!"},
+                headers={"X-Forwarded-For": "203.0.113.10"},
+            )
+            assert r.status_code == 401
+
+        blocked = await ac.post(
+            "/api/auth/login",
+            json={"email": "ratelimit@example.com", "password": "CorrectPassword123!"},
+            headers={"X-Forwarded-For": "203.0.113.10"},
+        )
+        assert blocked.status_code == 429
+        assert int(blocked.headers["Retry-After"]) >= 1
+        assert blocked.json() == {"detail": "Too many login attempts. Please try again later."}
+
+        # 2. Unknown email throttles identically with 429 after 3 failures (no existence leak)
+        for _ in range(3):
+            r_unk = await ac.post(
+                "/api/auth/login",
+                json={"email": "never_created@example.com", "password": "WrongPassword!"},
+                headers={"X-Forwarded-For": "203.0.113.20"},
+            )
+            assert r_unk.status_code == 404
+
+        blocked_unk = await ac.post(
+            "/api/auth/login",
+            json={"email": "never_created@example.com", "password": "WrongPassword!"},
+            headers={"X-Forwarded-For": "203.0.113.20"},
+        )
+        assert blocked_unk.status_code == 429
+        assert blocked_unk.json() == blocked.json()
+
+        # Raw email and password must never appear in rate-limit bucket keys
+        joined_keys = " ".join(limiter._buckets.keys())
+        assert "ratelimit@example.com" not in joined_keys
+        assert "never_created@example.com" not in joined_keys
+        assert "WrongPassword!" not in joined_keys
+        assert "203.0.113.10" not in joined_keys
+
+        # 3. Registration and eval token endpoints remain unaffected during login cooldown
+        eval_resp = await ac.post(
+            "/api/eval/token",
+            json={"diet": "veg", "allergens": [], "city": "Bengaluru"},
+            headers={"X-Forwarded-For": "203.0.113.10"},
+        )
+        assert eval_resp.status_code == 200
+
+        reg2 = await ac.post(
+            "/api/auth/register",
+            json={
+                "full_name": "Second User",
+                "email": "second_rl@example.com",
+                "password": "CorrectPassword123!",
+                "diet": "veg",
+                "city": "Pune",
+            },
+            headers={"X-Forwarded-For": "203.0.113.10"},
+        )
+        assert reg2.status_code == 201
+
+        # 4. Cooldown expires -> login succeeds and clears account failure state
+        clock[0] += 61.0
+        recovered = await ac.post(
+            "/api/auth/login",
+            json={"email": "ratelimit@example.com", "password": "CorrectPassword123!"},
+            headers={"X-Forwarded-For": "203.0.113.10"},
+        )
+        assert recovered.status_code == 200
+        assert "token" in recovered.json()
+
+        # 5. Per-IP limit blocks distributed failures across different emails from one IP
+        for idx in range(5):
+            r_ip = await ac.post(
+                "/api/auth/login",
+                json={"email": f"spray_{idx}@example.com", "password": "WrongPassword!"},
+                headers={"X-Forwarded-For": "198.51.100.55"},
+            )
+            assert r_ip.status_code == 404
+
+        blocked_ip = await ac.post(
+            "/api/auth/login",
+            json={"email": "ratelimit@example.com", "password": "CorrectPassword123!"},
+            headers={"X-Forwarded-For": "198.51.100.55"},
+        )
+        assert blocked_ip.status_code == 429
+        assert int(blocked_ip.headers["Retry-After"]) >= 1
+
+    app.dependency_overrides.clear()
 

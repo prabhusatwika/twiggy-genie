@@ -6,11 +6,14 @@ import {
   getApiBaseUrl,
   getAuthToken,
   getMe,
+  loginUser,
+  registerUser,
   revokeToken,
   searchRestaurants,
   sendChat,
   setAuthToken,
   streamChat,
+  updateProfile,
 } from "./apiClient";
 
 function makeStreamResponse(chunks: Uint8Array[], status = 200): Response {
@@ -294,6 +297,169 @@ describe("apiClient", () => {
     } finally {
       vi.unstubAllGlobals();
       vi.unstubAllEnvs();
+    }
+  });
+
+  it("registers and logs in web users without existing token and stores returned token", async () => {
+    const sampleUser = {
+      id: "u-web-1",
+      is_eval: false,
+      full_name: "Aarav Sharma",
+      diet: "veg",
+      allergens: ["peanut"],
+      city: "Hyderabad",
+      budget: 600,
+      default_address: "10 Jubilee Hills, Hyderabad",
+      created_at: "2026-12-27T00:00:00Z",
+    };
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ token: "reg-tok-123", user: sampleUser }), {
+          status: 201,
+          headers: { "Content-Type": "application/json" },
+        })
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ token: "login-tok-456", user: sampleUser }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        })
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    try {
+      const regUser = await registerUser({
+        full_name: "Aarav Sharma",
+        email: "student@example.com",
+        password: "StrongPassword123!",
+        diet: "veg",
+        allergens: ["peanut"],
+        city: "Hyderabad",
+        budget: 600,
+        default_address: "10 Jubilee Hills, Hyderabad",
+      });
+      expect(regUser).toEqual(sampleUser);
+      expect(getAuthToken()).toBe("reg-tok-123");
+      expect(fetchMock.mock.calls[0]?.[0]).toBe("/api/auth/register");
+      expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({ method: "POST" });
+      expect(
+        (fetchMock.mock.calls[0]?.[1]?.headers as Record<string, string>).Authorization
+      ).toBeUndefined();
+
+      clearAuthToken();
+      const loggedUser = await loginUser({
+        email: "student@example.com",
+        password: "StrongPassword123!",
+      });
+      expect(loggedUser).toEqual(sampleUser);
+      expect(getAuthToken()).toBe("login-tok-456");
+      expect(fetchMock.mock.calls[1]?.[0]).toBe("/api/auth/login");
+      expect(fetchMock.mock.calls[1]?.[1]).toMatchObject({ method: "POST" });
+      expect(
+        (fetchMock.mock.calls[1]?.[1]?.headers as Record<string, string>).Authorization
+      ).toBeUndefined();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("updates profile with Bearer token, sends only supplied fields, and maps 401/409/422 errors", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    try {
+      // Missing token rejects without calling fetch
+      await expect(updateProfile({ city: "Mumbai" })).rejects.toMatchObject({
+        status: 401,
+        isAuthError: true,
+      });
+      expect(fetchMock).not.toHaveBeenCalled();
+
+      // Authenticated PATCH sends only supplied fields
+      setAuthToken("web-tok-789");
+      const updatedUser = {
+        id: "u-web-1",
+        is_eval: false,
+        diet: "jain",
+        allergens: ["dairy"],
+        city: "Mumbai",
+        budget: null,
+        default_address: "42 Marine Drive",
+        created_at: "2026-12-27T00:00:00Z",
+      };
+      fetchMock
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify(updatedUser), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          })
+        )
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({ detail: "An account with this email already exists." }),
+            { status: 409 }
+          )
+        )
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ detail: "Invalid email or password." }), {
+            status: 401,
+          })
+        )
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({ detail: [{ loc: ["body", "budget"], msg: "Input should be greater than 0" }] }),
+            { status: 422 }
+          )
+        );
+
+      const res = await updateProfile({
+        city: "Mumbai",
+        budget: null,
+        default_address: "42 Marine Drive",
+        diet: undefined,
+      });
+      expect(res).toEqual(updatedUser);
+      expect(fetchMock.mock.calls[0]?.[0]).toBe("/api/auth/me");
+      expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({
+        method: "PATCH",
+        headers: expect.objectContaining({ Authorization: "Bearer web-tok-789" }),
+        body: JSON.stringify({
+          city: "Mumbai",
+          budget: null,
+          default_address: "42 Marine Drive",
+        }),
+      });
+
+      await expect(
+        registerUser({
+          full_name: "Aarav Sharma",
+          email: "student@example.com",
+          password: "StrongPassword123!",
+          city: "Pune",
+        })
+      ).rejects.toMatchObject({
+        status: 409,
+        isAuthError: false,
+        message: "An account with this email already exists.",
+      });
+
+      await expect(
+        loginUser({ email: "student@example.com", password: "WrongPassword!" })
+      ).rejects.toMatchObject({
+        status: 401,
+        isAuthError: false,
+        message: "Invalid email or password.",
+      });
+
+      await expect(updateProfile({ budget: 0 })).rejects.toMatchObject({
+        status: 422,
+        isAuthError: false,
+        message: "Input should be greater than 0",
+      });
+    } finally {
+      vi.unstubAllGlobals();
     }
   });
 });

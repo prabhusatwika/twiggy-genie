@@ -107,6 +107,10 @@ export function ChatPanel({
   const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
   const baseMessageRef = useRef("");
   const lastCommittedFinalRef = useRef("");
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const userMessageRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+  const pendingTurnScrollRef = useRef(false);
+  const lastScrolledUserMsgIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     return () => {
@@ -239,10 +243,45 @@ export function ChatPanel({
     }
     setInterimTranscript("");
     setMessage("");
+    pendingTurnScrollRef.current = true;
     await onSendMessage(trimmed);
   };
 
   const hasContent = messages.length > 0 || isStreaming;
+
+  useEffect(() => {
+    if (messages.length === 0) {
+      lastScrolledUserMsgIdRef.current = null;
+      return;
+    }
+    if (!pendingTurnScrollRef.current) {
+      return;
+    }
+    const latestUserMsg = [...messages].reverse().find((m) => m.role === "user");
+    if (!latestUserMsg || latestUserMsg.id === lastScrolledUserMsgIdRef.current) {
+      return;
+    }
+    const container = scrollContainerRef.current;
+    const msgEl = userMessageRefs.current.get(latestUserMsg.id);
+    if (!container || !msgEl) {
+      return;
+    }
+
+    pendingTurnScrollRef.current = false;
+    lastScrolledUserMsgIdRef.current = latestUserMsg.id;
+
+    const containerRect = container.getBoundingClientRect();
+    const msgRect = msgEl.getBoundingClientRect();
+    const targetTop = Math.max(
+      0,
+      container.scrollTop + (msgRect.top - containerRect.top) - 16
+    );
+    if (typeof container.scrollTo === "function") {
+      container.scrollTo({ top: targetTop, behavior: "auto" });
+    } else {
+      container.scrollTop = targetTop;
+    }
+  }, [messages]);
 
   return (
     <section
@@ -250,7 +289,11 @@ export function ChatPanel({
       className={`flex min-h-0 flex-col bg-slate-50 ${className}`}
     >
       {/* Message Thread Area */}
-      <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+      <div
+        ref={scrollContainerRef}
+        aria-label="Chat messages"
+        className="flex-1 overflow-y-auto p-4 sm:p-6"
+      >
         {!hasContent ? (
           <div className="mx-auto flex h-full max-w-2xl flex-col items-center justify-center text-center">
             <div className="w-full rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -282,6 +325,17 @@ export function ChatPanel({
             {messages.map((msg) => (
               <div
                 key={msg.id}
+                ref={
+                  msg.role === "user"
+                    ? (el) => {
+                        if (el) {
+                          userMessageRefs.current.set(msg.id, el);
+                        } else {
+                          userMessageRefs.current.delete(msg.id);
+                        }
+                      }
+                    : undefined
+                }
                 className={`flex flex-col ${
                   msg.role === "user" ? "items-end" : "items-start"
                 }`}

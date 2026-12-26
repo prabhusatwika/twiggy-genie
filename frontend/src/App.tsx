@@ -48,6 +48,7 @@ export default function App() {
   const [profile, setProfile] = useState<UserProfileResponse | null>(null);
   const [isRestoring, setIsRestoring] = useState<boolean>(() => Boolean(getAuthToken()));
   const [isSetupOpen, setIsSetupOpen] = useState<boolean>(() => !getAuthToken());
+  const [sessionNotice, setSessionNotice] = useState<string | null>(null);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const [conversations, setConversations] = useState<StoredConversation[]>([]);
@@ -88,7 +89,7 @@ export default function App() {
     setAwaitingHighValueConfirm(false);
   };
 
-  const handleAuthExpired = () => {
+  const handleAuthExpired = (noticeMessage?: string) => {
     activeRequestIdRef.current += 1;
     cartRequestIdRef.current += 1;
     ordersRequestIdRef.current += 1;
@@ -111,11 +112,13 @@ export default function App() {
     setConversations([]);
     setActiveConversationId(null);
     setMessages([]);
+    setDeliveryAddress("");
     clearPreviewState();
     setStreamingTools([]);
     setStreamingPreview(null);
     setStreamingReply(null);
     setChatError(null);
+    setSessionNotice(noticeMessage ?? "Your session has expired. Please sign in again.");
     setIsSetupOpen(true);
   };
 
@@ -181,6 +184,9 @@ export default function App() {
     getMe(controller.signal)
       .then((user) => {
         setProfile(user);
+        setDeliveryAddress((prev) =>
+          prev.trim() ? prev : (user.default_address ?? "")
+        );
         setIsSetupOpen(false);
         void refreshCart(controller.signal);
         void refreshOrders(controller.signal);
@@ -226,14 +232,40 @@ export default function App() {
       clearPreviewState();
     }
   };
+  const syncDeliveryAddressFromProfile = (
+    nextUser: UserProfileResponse,
+    previousDefaultAddress?: string | null
+  ) => {
+    const nextDefault = nextUser.default_address ?? "";
+    setDeliveryAddress((prev) => {
+      const trimmedPrev = prev.trim();
+      const trimmedOldDefault = (previousDefaultAddress ?? "").trim();
+      if (!trimmedPrev || (trimmedOldDefault && trimmedPrev === trimmedOldDefault)) {
+        if (activePreview && nextDefault.trim() !== (previewAddress ?? "")) {
+          clearPreviewState();
+        }
+        return nextDefault;
+      }
+      return prev;
+    });
+  };
+
   const handleAuthenticated = (user: UserProfileResponse) => {
     setProfile(user);
+    syncDeliveryAddressFromProfile(user, profile?.default_address);
+    setSessionNotice(null);
     setIsSetupOpen(false);
     setChatError(null);
     setCartError(null);
     clearPreviewState();
     void refreshCart();
     void refreshOrders();
+  };
+
+  const handleProfileUpdated = (updated: UserProfileResponse) => {
+    const prevDefault = profile?.default_address;
+    setProfile(updated);
+    syncDeliveryAddressFromProfile(updated, prevDefault);
   };
 
   const handleLogout = async () => {
@@ -264,7 +296,9 @@ export default function App() {
       setConversations([]);
       setActiveConversationId(null);
       setMessages([]);
+      setDeliveryAddress("");
       setChatError(null);
+      setSessionNotice(null);
       setIsSetupOpen(true);
       setIsLoggingOut(false);
     }
@@ -833,6 +867,7 @@ export default function App() {
           onNewConversation={handleNewConversation}
           onOpenSetup={() => setIsSetupOpen(true)}
           onLogout={handleLogout}
+          onProfileUpdated={handleProfileUpdated}
           isLoggingOut={isLoggingOut}
           className={
             mobileTab === "conversations" ? "flex min-h-0" : "hidden lg:flex lg:min-h-0"
@@ -888,6 +923,7 @@ export default function App() {
         onAuthenticated={handleAuthenticated}
         onClose={() => setIsSetupOpen(false)}
         canDismiss={Boolean(profile)}
+        notice={sessionNotice}
       />
     </div>
   );

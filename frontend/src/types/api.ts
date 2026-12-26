@@ -32,15 +32,46 @@ export interface EvalTokenResponse {
   token: string;
 }
 
+export interface RegisterRequest {
+  full_name: string;
+  email: string;
+  password: string;
+  diet?: DietProfile;
+  allergens?: Allergen[];
+  city: string;
+  budget?: number | null;
+  default_address?: string | null;
+}
+
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
 export interface UserProfileResponse {
   id: string;
   is_eval: boolean;
+  full_name: string | null;
   diet: DietProfile;
   allergens: string[];
   city: string;
   budget: number | null;
   default_address: string | null;
   created_at: string;
+}
+
+export interface AuthSessionResponse {
+  token: string;
+  user: UserProfileResponse;
+}
+
+export interface UpdateProfileRequest {
+  full_name?: string;
+  diet?: DietProfile;
+  allergens?: Allergen[];
+  city?: string;
+  budget?: number | null;
+  default_address?: string | null;
 }
 
 export interface TokenRevokeResponse {

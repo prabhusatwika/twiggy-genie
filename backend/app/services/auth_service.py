@@ -27,8 +27,12 @@ class DuplicateEmailError(Exception):
     """Raised when registering with an email that already exists."""
 
 
+class AccountNotFoundError(Exception):
+    """Raised when no web account exists for the provided email."""
+
+
 class InvalidCredentialsError(Exception):
-    """Raised when login credentials are invalid or belong to an eval user."""
+    """Raised when login password is invalid or credentials cannot authenticate."""
 
 
 def _create_bearer_token_row(
@@ -90,6 +94,7 @@ async def register_web_user(
     user = User(
         is_eval=False,
         email=normalized_email,
+        full_name=payload.full_name,
         password_hash=hash_password(payload.password),
         diet=payload.diet.value,
         allergens=payload.allergens,
@@ -124,12 +129,13 @@ async def login_web_user(
         )
     ).scalar_one_or_none()
 
-    if (
-        user is None
-        or not user.password_hash
-        or not verify_password(payload.password, user.password_hash)
-    ):
-        raise InvalidCredentialsError("Invalid email or password.")
+    if user is None:
+        raise AccountNotFoundError(
+            "No account found with this email. Please create an account first."
+        )
+
+    if not user.password_hash or not verify_password(payload.password, user.password_hash):
+        raise InvalidCredentialsError("Incorrect password. Please try again.")
 
     raw_token = _create_bearer_token_row(session, user_id=user.id, expire_hours=expire_hours)
     await session.commit()
@@ -143,6 +149,10 @@ async def update_user_profile(
 ) -> User:
     """Update allowed profile fields on the authenticated user using model_fields_set."""
     fields_set = payload.model_fields_set
+    if "full_name" in fields_set:
+        if payload.full_name is None:
+            raise ValueError("full_name cannot be null.")
+        user.full_name = payload.full_name
     if "diet" in fields_set:
         if payload.diet is None:
             raise ValueError("diet cannot be null.")

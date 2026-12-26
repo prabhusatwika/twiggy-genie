@@ -1,13 +1,17 @@
+import { useState } from "react";
 import {
+  Home,
   LogOut,
   MapPin,
   MessageSquare,
   MessageSquarePlus,
+  Pencil,
   Receipt,
   Shield,
   UtensilsCrossed,
 } from "lucide-react";
 import type { OrderResponse, UserProfileResponse } from "../types/api";
+import { ProfileEditModal } from "./ProfileEditModal";
 
 export interface ConversationSummary {
   id: string;
@@ -25,6 +29,7 @@ interface SidebarProps {
   onNewConversation: () => void;
   onOpenSetup: () => void;
   onLogout: () => void;
+  onProfileUpdated?: (profile: UserProfileResponse) => void;
   isLoggingOut?: boolean;
   className?: string;
 }
@@ -40,9 +45,11 @@ export function Sidebar({
   onNewConversation,
   onOpenSetup,
   onLogout,
+  onProfileUpdated,
   isLoggingOut = false,
   className = "",
 }: SidebarProps) {
+  const [isEditOpen, setIsEditOpen] = useState(false);
   return (
     <aside
       aria-label="Conversations"
@@ -149,6 +156,12 @@ export function Sidebar({
               </span>
             </div>
 
+            {profile.full_name && (
+              <div className="text-xs font-semibold text-slate-900">
+                {profile.full_name}
+              </div>
+            )}
+
             <div className="space-y-1 text-xs text-slate-600">
               <div className="flex items-center gap-1.5">
                 <MapPin className="h-3.5 w-3.5 text-slate-400" />
@@ -166,17 +179,34 @@ export function Sidebar({
                     : "None"}
                 </span>
               </div>
+              {profile.default_address && (
+                <div className="flex items-start gap-1.5">
+                  <Home className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
+                  <span className="break-words">{profile.default_address}</span>
+                </div>
+              )}
             </div>
 
-            <button
-              type="button"
-              onClick={onLogout}
-              disabled={isLoggingOut}
-              className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 disabled:opacity-50"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              {isLoggingOut ? "Signing out..." : "Sign Out"}
-            </button>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setIsEditOpen(true)}
+                disabled={isLoggingOut}
+                className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 disabled:opacity-50"
+              >
+                <Pencil className="h-3.5 w-3.5" />
+                Edit Profile
+              </button>
+              <button
+                type="button"
+                onClick={onLogout}
+                disabled={isLoggingOut}
+                className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 disabled:opacity-50"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                {isLoggingOut ? "Signing out..." : "Sign Out"}
+              </button>
+            </div>
           </div>
         ) : (
           <button
@@ -188,6 +218,15 @@ export function Sidebar({
           </button>
         )}
       </div>
+
+      {profile && (
+        <ProfileEditModal
+          isOpen={isEditOpen}
+          profile={profile}
+          onProfileUpdated={(updated) => onProfileUpdated?.(updated)}
+          onClose={() => setIsEditOpen(false)}
+        />
+      )}
     </aside>
   );
 }

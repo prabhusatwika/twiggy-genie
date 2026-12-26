@@ -35,6 +35,16 @@ def _normalize_email(value: str) -> str:
     return cleaned
 
 
+def _normalize_full_name(value: str) -> str:
+    """Trim and normalize whitespace in a user's full name."""
+    cleaned = " ".join(value.strip().split())
+    if not cleaned:
+        raise ValueError("full_name must not be empty.")
+    if len(cleaned) > 120:
+        raise ValueError("full_name must be at most 120 characters.")
+    return cleaned
+
+
 class EvalTokenRequest(BaseModel):
     """Request payload for POST /api/eval/token."""
 
@@ -66,6 +76,7 @@ class EvalTokenResponse(BaseModel):
 class RegisterRequest(BaseModel):
     """Request payload for POST /api/auth/register."""
 
+    full_name: str = Field(..., min_length=1, max_length=120)
     email: str = Field(..., min_length=3, max_length=255)
     password: str = Field(..., min_length=8, max_length=128)
     diet: DietProfile = DietProfile.VEG
@@ -73,6 +84,11 @@ class RegisterRequest(BaseModel):
     city: str = Field(..., min_length=1, max_length=100)
     budget: int | None = Field(default=None, gt=0)
     default_address: str | None = Field(default=None, max_length=500)
+
+    @field_validator("full_name")
+    @classmethod
+    def _clean_full_name(cls, value: str) -> str:
+        return _normalize_full_name(value)
 
     @field_validator("email")
     @classmethod
@@ -120,6 +136,7 @@ class UserProfileResponse(BaseModel):
 
     id: uuid.UUID
     is_eval: bool
+    full_name: str | None = None
     diet: DietProfile
     allergens: list[str]
     city: str
@@ -138,11 +155,19 @@ class AuthSessionResponse(BaseModel):
 class UpdateProfileRequest(BaseModel):
     """Partial update payload for PATCH /api/auth/me."""
 
+    full_name: str | None = Field(default=None, min_length=1, max_length=120)
     diet: DietProfile | None = None
     allergens: list[str] | None = None
     city: str | None = Field(default=None, min_length=1, max_length=100)
     budget: int | None = Field(default=None, gt=0)
     default_address: str | None = Field(default=None, max_length=500)
+
+    @field_validator("full_name")
+    @classmethod
+    def _clean_full_name(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        return _normalize_full_name(value)
 
     @field_validator("city")
     @classmethod

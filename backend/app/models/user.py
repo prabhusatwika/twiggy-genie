@@ -59,6 +59,7 @@ class User(Base):
         Boolean, nullable=False, server_default=text("false")
     )
     email: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    full_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
     password_hash: Mapped[str | None] = mapped_column(Text, nullable=True)
     diet: Mapped[str] = mapped_column(String(20), nullable=False)
     allergens: Mapped[list[str]] = mapped_column(

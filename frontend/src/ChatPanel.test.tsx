@@ -2,6 +2,7 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
+import { ChatPanel } from "./components/ChatPanel";
 import { clearAuthToken, getAuthToken } from "./lib/apiClient";
 
 const SAMPLE_PROFILE = {
@@ -831,5 +832,125 @@ describe("Live AI Chat & SSE integration", () => {
     ]);
 
     delete (window as unknown as Record<string, unknown>).SpeechRecognition;
+  });
+});
+
+describe("ChatPanel turn-based chat scrolling", () => {
+  it("positions new user questions near the top and never jumps to bottom during streaming, completion, or manual scrolling", async () => {
+    const user = userEvent.setup();
+    const onSendMessage = vi.fn();
+
+    const baseProps = {
+      profile: {
+        ...SAMPLE_PROFILE,
+        full_name: null,
+      },
+      messages: [
+        { id: "m1", role: "user" as const, content: "Show restaurants" },
+        { id: "m2", role: "assistant" as const, content: "1. Spice House\n2. Royal Corner" },
+      ],
+      isStreaming: false,
+      streamingTools: [],
+      streamingPreview: null,
+      streamingReply: null,
+      chatError: null,
+      deliveryAddress: "",
+      onDeliveryAddressChange: vi.fn(),
+      onSendMessage,
+      onCancelStream: vi.fn(),
+      onOpenSetup: vi.fn(),
+    };
+
+    const { rerender } = render(<ChatPanel {...baseProps} />);
+    const container = screen.getByLabelText("Chat messages");
+
+    let scrollTopVal = 400;
+    Object.defineProperty(container, "scrollTop", {
+      configurable: true,
+      get: () => scrollTopVal,
+      set: (v: number) => {
+        scrollTopVal = v;
+      },
+    });
+    container.getBoundingClientRect = () =>
+      ({ top: 100, bottom: 600, height: 500, left: 0, right: 600, width: 600, x: 0, y: 100, toJSON: () => ({}) }) as DOMRect;
+
+    const scrollToSpy = vi.fn((opts: ScrollToOptions) => {
+      if (typeof opts?.top === "number") {
+        scrollTopVal = opts.top;
+      }
+    });
+    container.scrollTo = scrollToSpy as unknown as typeof container.scrollTo;
+
+    // 1. User submits first new question -> scroll positions that question near top
+    await user.type(screen.getByLabelText("Chat message"), "Show menu of R004");
+    await user.click(screen.getByRole("button", { name: "Send message" }));
+    expect(onSendMessage).toHaveBeenCalledWith("Show menu of R004");
+
+    const m3List = [
+      ...baseProps.messages,
+      { id: "m3", role: "user" as const, content: "Show menu of R004" },
+    ];
+    rerender(<ChatPanel {...baseProps} messages={m3List} isStreaming={true} />);
+
+    const m3Wrapper = screen.getByText("Show menu of R004").closest("div.flex.flex-col") as HTMLElement;
+    m3Wrapper.getBoundingClientRect = () =>
+      ({ top: 616, bottom: 656, height: 40, left: 0, right: 500, width: 500, x: 0, y: 616, toJSON: () => ({}) }) as DOMRect;
+
+    // Re-trigger with mocked rect by submitting a clean turn or verifying on next turn:
+    // Note: first rerender already computed targetTop from jsdom default rect (0),
+    // so let's verify exact positioning on a second turn with known rect!
+    scrollToSpy.mockClear();
+
+    // 2. Long streaming tokens arrive -> MUST NOT scroll to bottom or re-scroll
+    rerender(
+      <ChatPanel
+        {...baseProps}
+        messages={m3List}
+        isStreaming={true}
+        streamingReply={"Here is the menu:\n" + "Dish line\n".repeat(30)}
+      />
+    );
+    expect(scrollToSpy).not.toHaveBeenCalled();
+
+    // 3. Completed long response -> MUST NOT jump to bottom
+    const m4List = [
+      ...m3List,
+      { id: "m4", role: "assistant" as const, content: "Here is the menu:\n" + "Dish line\n".repeat(30) },
+    ];
+    rerender(<ChatPanel {...baseProps} messages={m4List} isStreaming={false} streamingReply={null} />);
+    expect(scrollToSpy).not.toHaveBeenCalled();
+
+    // 4. Manual scroll down/up is never overridden
+    scrollTopVal = 1200;
+    rerender(<ChatPanel {...baseProps} messages={m4List} isStreaming={false} />);
+    expect(scrollToSpy).not.toHaveBeenCalled();
+    expect(scrollTopVal).toBe(1200);
+
+    // 5. User submits a second question -> repositions viewport to the second turn's top
+    await user.type(screen.getByLabelText("Chat message"), "Add paneer tikka");
+    await user.click(screen.getByRole("button", { name: "Send message" }));
+    expect(onSendMessage).toHaveBeenCalledWith("Add paneer tikka");
+
+    const origGetBCR = HTMLElement.prototype.getBoundingClientRect;
+    HTMLElement.prototype.getBoundingClientRect = function () {
+      if (this.textContent?.includes("Add paneer tikka") && this.classList.contains("flex-col")) {
+        return { top: 816, bottom: 856, height: 40, left: 0, right: 500, width: 500, x: 0, y: 816, toJSON: () => ({}) } as DOMRect;
+      }
+      return origGetBCR.call(this);
+    };
+
+    try {
+      const m5List = [
+        ...m4List,
+        { id: "m5", role: "user" as const, content: "Add paneer tikka" },
+      ];
+      rerender(<ChatPanel {...baseProps} messages={m5List} isStreaming={true} />);
+      // targetTop = 1200 + (816 - 100) - 16 = 1900
+      expect(scrollToSpy).toHaveBeenCalledTimes(1);
+      expect(scrollToSpy).toHaveBeenCalledWith({ top: 1900, behavior: "auto" });
+    } finally {
+      HTMLElement.prototype.getBoundingClientRect = origGetBCR;
+    }
   });
 });

@@ -1,5 +1,6 @@
 import type {
   AddToCartRequest,
+  AuthSessionResponse,
   CancelOrderRequest,
   CartResponse,
   ChatRequest,
@@ -7,14 +8,17 @@ import type {
   ChatStreamEvent,
   EvalTokenRequest,
   EvalTokenResponse,
+  LoginRequest,
   MenuResponse,
   OrderPreviewResponse,
   OrderResponse,
   PlaceOrderRequest,
   PreviewOrderRequest,
+  RegisterRequest,
   RestaurantResponse,
   TokenRevokeResponse,
   UpdateCartItemRequest,
+  UpdateProfileRequest,
   UserProfileResponse,
 } from "../types/api";
 
@@ -89,9 +93,13 @@ export function clearAuthToken(): void {
   }
 }
 
-function extractErrorMessage(status: number, body: unknown): string {
-  if (status === 401) {
-    return "Authentication failed or session expired.";
+function extractErrorMessage(
+  status: number,
+  body: unknown,
+  requiresAuth = true
+): string {
+  if (status === 401 && requiresAuth) {
+    return "Your session has expired. Please sign in again.";
   }
   if (body && typeof body === "object" && "detail" in body) {
     const detail = (body as { detail: unknown }).detail;
@@ -111,21 +119,32 @@ function extractErrorMessage(status: number, body: unknown): string {
       }
     }
   }
+  if (status === 401) {
+    return "Incorrect email or password. Please try again.";
+  }
   if (status === 503) {
     return "Service temporarily unavailable.";
   }
   return `Request failed with status ${status}.`;
 }
 
-async function parseErrorResponse(response: Response): Promise<ApiClientError> {
+async function parseErrorResponse(
+  response: Response,
+  requiresAuth = true
+): Promise<ApiClientError> {
   let body: unknown = null;
   try {
     body = await response.json();
   } catch {
     body = null;
   }
-  const message = extractErrorMessage(response.status, body);
-  return new ApiClientError(message, response.status, body, response.status === 401);
+  const message = extractErrorMessage(response.status, body, requiresAuth);
+  return new ApiClientError(
+    message,
+    response.status,
+    body,
+    requiresAuth && response.status === 401
+  );
 }
 
 interface RequestOptions {
@@ -163,7 +182,7 @@ async function requestJson<T>(path: string, options: RequestOptions = {}): Promi
   });
 
   if (!response.ok) {
-    throw await parseErrorResponse(response);
+    throw await parseErrorResponse(response, requiresAuth);
   }
 
   return (await response.json()) as T;
@@ -185,8 +204,50 @@ export async function createEvalToken(
   return result;
 }
 
+export async function registerUser(
+  payload: RegisterRequest,
+  signal?: AbortSignal
+): Promise<UserProfileResponse> {
+  const result = await requestJson<AuthSessionResponse>("/auth/register", {
+    method: "POST",
+    body: payload,
+    requiresAuth: false,
+    signal,
+  });
+  setAuthToken(result.token);
+  return result.user;
+}
+
+export async function loginUser(
+  payload: LoginRequest,
+  signal?: AbortSignal
+): Promise<UserProfileResponse> {
+  const result = await requestJson<AuthSessionResponse>("/auth/login", {
+    method: "POST",
+    body: payload,
+    requiresAuth: false,
+    signal,
+  });
+  setAuthToken(result.token);
+  return result.user;
+}
+
 export function getMe(signal?: AbortSignal): Promise<UserProfileResponse> {
   return requestJson<UserProfileResponse>("/auth/me", { signal });
+}
+
+export function updateProfile(
+  payload: UpdateProfileRequest,
+  signal?: AbortSignal
+): Promise<UserProfileResponse> {
+  const bodyPayload = Object.fromEntries(
+    Object.entries(payload).filter(([, value]) => value !== undefined)
+  );
+  return requestJson<UserProfileResponse>("/auth/me", {
+    method: "PATCH",
+    body: bodyPayload,
+    signal,
+  });
 }
 
 export async function revokeToken(signal?: AbortSignal): Promise<TokenRevokeResponse> {
@@ -403,7 +464,7 @@ export async function streamChat(
   });
 
   if (!response.ok) {
-    throw await parseErrorResponse(response);
+    throw await parseErrorResponse(response, true);
   }
 
   if (!response.body) {
