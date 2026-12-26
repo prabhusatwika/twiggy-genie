@@ -1,0 +1,46 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Node / Frontend (Vite)
+frontend/node_modules/
+frontend/dist/
+frontend/.vitest/
+*.tsbuildinfo
+frontend/.next/
+frontend/out/
+frontend/.env*.local
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Databases & local artifacts
+*.db
+*.sqlite
+*.log
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Superseded intermediate evaluation snapshots
+evals/results_live_subset.json
+evals/results_live_10i2.json
+evals/results_live_10i3.json
+evals/results_security_live.json
+evals/results_security_live_10i3.json

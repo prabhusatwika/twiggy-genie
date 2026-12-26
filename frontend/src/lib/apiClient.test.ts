@@ -1,0 +1,257 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ChatStreamEvent } from "../types/api";
+import {
+  clearAuthToken,
+  createEvalToken,
+  getAuthToken,
+  getMe,
+  revokeToken,
+  searchRestaurants,
+  sendChat,
+  setAuthToken,
+  streamChat,
+} from "./apiClient";
+
+function makeStreamResponse(chunks: Uint8Array[], status = 200): Response {
+  const stream = new ReadableStream<Uint8Array>({
+    start(controller) {
+      for (const chunk of chunks) {
+        controller.enqueue(chunk);
+      }
+      controller.close();
+    },
+  });
+  return new Response(stream, {
+    status,
+    headers: { "Content-Type": "text/event-stream" },
+  });
+}
+
+describe("apiClient", () => {
+  const originalFetch = globalThis.fetch;
+
+  beforeEach(() => {
+    clearAuthToken();
+    window.sessionStorage.clear();
+  });
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+    vi.restoreAllMocks();
+  });
+
+  it("stores, retrieves, and revokes session tokens safely", async () => {
+    expect(getAuthToken()).toBeNull();
+    setAuthToken("  tok-123  ");
+    expect(getAuthToken()).toBe("tok-123");
+
+    const fetchMock = vi.fn().mockResolvedValueOnce(
+      new Response(JSON.stringify({ revoked: true }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      })
+    );
+    globalThis.fetch = fetchMock;
+
+    const res = await revokeToken();
+    expect(res.revoked).toBe(true);
+    expect(getAuthToken()).toBeNull();
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/auth/revoke",
+      expect.objectContaining({
+        method: "POST",
+        headers: expect.objectContaining({ Authorization: "Bearer tok-123" }),
+      })
+    );
+  });
+
+  it("rejects authenticated calls when token is missing without calling fetch", async () => {
+    const fetchMock = vi.fn();
+    globalThis.fetch = fetchMock;
+
+    await expect(getMe()).rejects.toMatchObject({
+      name: "ApiClientError",
+      status: 401,
+      isAuthError: true,
+    });
+    await expect(streamChat({ message: "hi" }, () => {})).rejects.toMatchObject({
+      status: 401,
+      isAuthError: true,
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("handles createEvalToken, Authorization header, and JSON requests", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ token: "eval-tok-999" }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        })
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            city: "Bengaluru",
+            used_city_fallback: true,
+            total: 1,
+            restaurants: [],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            conversation_id: "c1",
+            reply: "Hello!",
+            pending_preview: null,
+            order_id: null,
+            order_status: null,
+            tool_calls_executed: [],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      );
+    globalThis.fetch = fetchMock;
+
+    const tokRes = await createEvalToken({ diet: "veg", city: "Bengaluru" });
+    expect(tokRes.token).toBe("eval-tok-999");
+    expect(getAuthToken()).toBe("eval-tok-999");
+
+    const restRes = await searchRestaurants({ city: "Bengaluru", open_only: true });
+    expect(restRes.total).toBe(1);
+    expect(fetchMock.mock.calls[1]?.[0]).toBe("/api/restaurants?city=Bengaluru&open_only=true");
+    expect(fetchMock.mock.calls[1]?.[1]).toMatchObject({
+      headers: expect.objectContaining({ Authorization: "Bearer eval-tok-999" }),
+    });
+
+    const chatRes = await sendChat({ message: "Hi" });
+    expect(chatRes.reply).toBe("Hello!");
+  });
+
+  it("maps HTTP 401, 422, and 503 responses to ApiClientError", async () => {
+    setAuthToken("tok-abc");
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ detail: "Unauthorized" }), { status: 401 }))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ detail: [{ loc: ["body", "message"], msg: "Field required" }] }),
+          { status: 422 }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ detail: "Model unavailable" }), { status: 503 })
+      );
+    globalThis.fetch = fetchMock;
+
+    await expect(getMe()).rejects.toMatchObject({ status: 401, isAuthError: true });
+    await expect(sendChat({ message: "" })).rejects.toMatchObject({
+      status: 422,
+      message: "Field required",
+    });
+    await expect(sendChat({ message: "hi" })).rejects.toMatchObject({
+      status: 503,
+      message: "Model unavailable",
+    });
+  });
+
+  it("parses split SSE chunks, UTF-8 multibyte splits, CRLF, multiline data, and multiple events", async () => {
+    setAuthToken("tok-sse");
+    const enc = new TextEncoder();
+
+    const frame1 = "event: tool_start\r\ndata: {\"tool_name\":\"search_restaurants\",\"arguments\":{}}\r\n\r\n";
+    const frame2 =
+      "event: tool_result\r\ndata: {\"tool_name\":\"search_restaurants\",\"is_error\":false,\"error_code\":null}\r\n\r\n";
+    // Multiline data + UTF-8 rupee symbol '₹' (3 bytes: 0xE2 0x82 0xB9)
+    const frame3 =
+      "event: message\r\ndata: {\"conversation_id\":\"c1\",\r\ndata: \"reply\":\"Total ₹250\"}\r\n\r\n";
+    const frame4 =
+      "event: done\ndata: {\"conversation_id\":\"c1\",\"reply\":\"Total ₹250\",\"pending_preview\":null,\"order_id\":null,\"order_status\":null,\"tool_calls_executed\":[]}\n\n";
+
+    // Combine frame1 + frame2 in one chunk, then split frame3 right inside the UTF-8 rupee symbol
+    const b12 = enc.encode(frame1 + frame2);
+    const b3 = enc.encode(frame3);
+    const rupeePos = frame3.indexOf("₹");
+    const prefixByteLen = enc.encode(frame3.slice(0, rupeePos)).length;
+    const b3Part1 = b3.slice(0, prefixByteLen + 1); // splits 3-byte UTF-8 char
+    const b3Part2 = b3.slice(prefixByteLen + 1);
+    const b4 = enc.encode(frame4);
+
+    globalThis.fetch = vi.fn().mockResolvedValueOnce(makeStreamResponse([b12, b3Part1, b3Part2, b4]));
+
+    const events: ChatStreamEvent[] = [];
+    await streamChat({ message: "Search" }, (ev) => events.push(ev));
+
+    expect(events.map((e) => e.event)).toEqual(["tool_start", "tool_result", "message", "done"]);
+    expect(events[2]).toEqual({
+      event: "message",
+      data: { conversation_id: "c1", reply: "Total ₹250" },
+    });
+  });
+
+  it("handles malformed JSON, unexpected event names, and server error events safely", async () => {
+    setAuthToken("tok-sse");
+    const enc = new TextEncoder();
+    const payload =
+      "event: custom_ping\ndata: {\"ok\":true}\n\n" +
+      "event: message\ndata: {not-valid-json\n\n" +
+      "event: error\ndata: {\"code\":\"AGENT_UNAVAILABLE\",\"message\":\"Try again\"}\n\n";
+
+    globalThis.fetch = vi.fn().mockResolvedValueOnce(makeStreamResponse([enc.encode(payload)]));
+
+    const events: ChatStreamEvent[] = [];
+    await streamChat({ message: "Hi" }, (ev) => events.push(ev));
+
+    expect(events[0]).toEqual({ event: "unknown", rawEvent: "custom_ping", data: { ok: true } });
+    expect(events[1]).toEqual({
+      event: "error",
+      data: {
+        code: "MALFORMED_SSE_DATA",
+        message: "Received malformed event payload from server.",
+      },
+    });
+    expect(events[2]).toEqual({
+      event: "error",
+      data: { code: "AGENT_UNAVAILABLE", message: "Try again" },
+    });
+  });
+
+  it("emits STREAM_TERMINATED when stream closes without done/error and propagates aborts", async () => {
+    setAuthToken("tok-sse");
+    const enc = new TextEncoder();
+
+    // 1. Unexpected EOF without done or error
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(
+        makeStreamResponse([enc.encode("event: tool_start\ndata: {\"tool_name\":\"view_cart\",\"arguments\":{}}\n\n")])
+      );
+    const events: ChatStreamEvent[] = [];
+    await streamChat({ message: "Cart" }, (ev) => events.push(ev));
+    expect(events.map((e) => e.event)).toEqual(["tool_start", "error"]);
+    expect(events[1]).toEqual({
+      event: "error",
+      data: {
+        code: "STREAM_TERMINATED",
+        message: "Stream ended unexpectedly before completion.",
+      },
+    });
+
+    // 2. AbortController cancels request cleanly
+    const controller = new AbortController();
+    globalThis.fetch = vi.fn().mockImplementationOnce((_url, init?: RequestInit) => {
+      return new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => {
+          reject(new DOMException("Aborted", "AbortError"));
+        });
+      });
+    });
+
+    const promise = streamChat({ message: "Abort" }, () => {}, controller.signal);
+    controller.abort();
+    await expect(promise).rejects.toThrow();
+  });
+});

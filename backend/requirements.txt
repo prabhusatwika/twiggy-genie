@@ -1,0 +1,25 @@
+# Web framework & ASGI server
+fastapi>=0.115.0,<1.0.0
+uvicorn[standard]>=0.32.0,<1.0.0
+
+# Database & ORM
+sqlalchemy>=2.0.36,<2.1
+psycopg[binary]>=3.2.0,<4.0.0
+alembic>=1.14.0,<2.0.0
+
+# Configuration & Validation
+pydantic>=2.10.0,<3.0.0
+pydantic-settings>=2.6.0,<3.0.0
+python-dotenv>=1.0.1,<2.0.0
+
+# Authentication & Security
+pyjwt>=2.10.0,<3.0.0
+argon2-cffi>=23.1.0,<24.0.0
+
+# Official Python MCP SDK
+mcp>=1.2.0,<2.0.0
+
+# HTTP client & Testing
+httpx>=0.28.0,<1.0.0
+pytest>=8.3.0,<9.0.0
+pytest-asyncio>=0.24.0,<1.0.0

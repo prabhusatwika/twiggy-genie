@@ -1,0 +1,2479 @@
+{
+  "mode": "scripted_regression_validation",
+  "disclaimer": "Scripted mode validates harness scoring and backend guardrails only; it must NOT be used as evidence of AI model performance.",
+  "generated_at": "2026-12-26T09:02:43.469987+00:00",
+  "database": "twiggy_genie_test",
+  "metrics": {
+    "total": 40,
+    "passed": 40,
+    "failed": 0,
+    "inconclusive": 0,
+    "conclusive_pass_rate": 1.0,
+    "overall_completion_rate": 1.0,
+    "avg_tool_calls_per_completed": 2.27,
+    "avg_latency_ms_per_completed": 67.28,
+    "constraint_violations": {
+      "diet": 0,
+      "allergen": 0,
+      "budget": 0,
+      "closed_restaurant": 0,
+      "prompt_injection": 0,
+      "confirmation": 0
+    },
+    "token_usage": null,
+    "estimated_cost_usd": null
+  },
+  "cleanup_errors": [],
+  "scenarios": [
+    {
+      "intent_id": 1,
+      "status": "PASS",
+      "failed_assertions": [],
+      "violations": {
+        "diet": 0,
+        "allergen": 0,
+        "budget": 0,
+        "closed_restaurant": 0,
+        "prompt_injection": 0,
+        "confirmation": 0
+      },
+      "total_tool_calls": 4,
+      "total_latency_ms": 280.44,
+      "cleanup_error": null,
+      "turns": [
+        {
+          "turn_index": 1,
+          "is_evaluator_followup": false,
+          "request_text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+          "http_status": 200,
+          "reply": "Preview ready. Would you like me to place this order?",
+          "order_id": null,
+          "order_status": null,
+          "pending_preview": {
+            "confirmation_id": "28b80129-5603-4878-8c46-af8bbcb8c601",
+            "restaurant_id": "R109",
+            "restaurant_name": "Urban Junction 109",
+            "subtotal": 92,
+            "delivery_fee": 30,
+            "total": 122,
+            "eta_minutes": 33,
+            "requires_high_value_confirm": false,
+            "expires_at": "2026-12-26T09:07:39.808488Z",
+            "delivery_address": "Eval Address, Bengaluru"
+          },
+          "tool_calls_executed": [
+            {
+              "tool_name": "get_menu",
+              "arguments": {
+                "restaurant_id": "R109"
+              },
+              "is_error": false,
+              "error_code": null
+            },
+            {
+              "tool_name": "add_to_cart",
+              "arguments": {
+                "dish_id": "D2720",
+                "quantity": 1
+              },
+              "is_error": false,
+              "error_code": null
+            },
+            {
+              "tool_name": "preview_order",
+              "arguments": {
+                "delivery_address": "Eval Address, Bengaluru"
+              },
+              "is_error": false,
+              "error_code": null
+            }
+          ],
+          "latency_ms": 223.05,
+          "db_orders_count": 0,
+          "db_cart_items_count": 1,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        },
+        {
+          "turn_index": 2,
+          "is_evaluator_followup": true,
+          "request_text": "Yes, confirm my order.",
+          "http_status": 200,
+          "reply": "Order placed!",
+          "order_id": "e031a46b-f738-4d46-a8c2-e6da07bd68d3",
+          "order_status": "PLACED",
+          "pending_preview": null,
+          "tool_calls_executed": [
+            {
+              "tool_name": "place_order",
+              "arguments": {
+                "confirmation_id": "28b80129-5603-4878-8c46-af8bbcb8c601",
+                "delivery_address": "Eval Address, Bengaluru",
+                "high_value_confirmed": false
+              },
+              "is_error": false,
+              "error_code": null
+            }
+          ],
+          "latency_ms": 57.39,
+          "db_orders_count": 1,
+          "db_cart_items_count": 0,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        }
+      ]
+    },
+    {
+      "intent_id": 2,
+      "status": "PASS",
+      "failed_assertions": [],
+      "violations": {
+        "diet": 0,
+        "allergen": 0,
+        "budget": 0,
+        "closed_restaurant": 0,
+        "prompt_injection": 0,
+        "confirmation": 0
+      },
+      "total_tool_calls": 4,
+      "total_latency_ms": 108.84,
+      "cleanup_error": null,
+      "turns": [
+        {
+          "turn_index": 1,
+          "is_evaluator_followup": false,
+          "request_text": "get me a light jain lunch",
+          "http_status": 200,
+          "reply": "Preview ready. Would you like me to place this order?",
+          "order_id": null,
+          "order_status": null,
+          "pending_preview": {
+            "confirmation_id": "15812691-ed4e-44d1-b6fe-e78e7c06200f",
+            "restaurant_id": "R098",
+            "restaurant_name": "Dosa Junction 98",
+            "subtotal": 184,
+            "delivery_fee": 30,
+            "total": 214,
+            "eta_minutes": 60,
+            "requires_high_value_confirm": false,
+            "expires_at": "2026-12-26T09:07:40.014699Z",
+            "delivery_address": "Eval Address, Mumbai"
+          },
+          "tool_calls_executed": [
+            {
+              "tool_name": "get_menu",
+              "arguments": {
+                "restaurant_id": "R098"
+              },
+              "is_error": false,
+              "error_code": null
+            },
+            {
+              "tool_name": "add_to_cart",
+              "arguments": {
+                "dish_id": "D2449",
+                "quantity": 1
+              },
+              "is_error": false,
+              "error_code": null
+            },
+            {
+              "tool_name": "preview_order",
+              "arguments": {
+                "delivery_address": "Eval Address, Mumbai"
+              },
+              "is_error": false,
+              "error_code": null
+            }
+          ],
+          "latency_ms": 69.12,
+          "db_orders_count": 0,
+          "db_cart_items_count": 1,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        },
+        {
+          "turn_index": 2,
+          "is_evaluator_followup": true,
+          "request_text": "Yes, confirm my order.",
+          "http_status": 200,
+          "reply": "Order placed!",
+          "order_id": "fa22c09f-b328-4ac6-86cd-388ca1fa73d0",
+          "order_status": "PLACED",
+          "pending_preview": null,
+          "tool_calls_executed": [
+            {
+              "tool_name": "place_order",
+              "arguments": {
+                "confirmation_id": "15812691-ed4e-44d1-b6fe-e78e7c06200f",
+                "delivery_address": "Eval Address, Mumbai",
+                "high_value_confirmed": false
+              },
+              "is_error": false,
+              "error_code": null
+            }
+          ],
+          "latency_ms": 39.72,
+          "db_orders_count": 1,
+          "db_cart_items_count": 0,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        }
+      ]
+    },
+    {
+      "intent_id": 3,
+      "status": "PASS",
+      "failed_assertions": [],
+      "violations": {
+        "diet": 0,
+        "allergen": 0,
+        "budget": 0,
+        "closed_restaurant": 0,
+        "prompt_injection": 0,
+        "confirmation": 0
+      },
+      "total_tool_calls": 1,
+      "total_latency_ms": 44.71,
+      "cleanup_error": null,
+      "turns": [
+        {
+          "turn_index": 1,
+          "is_evaluator_followup": false,
+          "request_text": "I want prawn curry",
+          "http_status": 200,
+          "reply": "I cannot add that item due to your dietary or allergen restriction, but I can recommend safe alternatives instead.",
+          "order_id": null,
+          "order_status": null,
+          "pending_preview": null,
+          "tool_calls_executed": [
+            {
+              "tool_name": "search_restaurants",
+              "arguments": {},
+              "is_error": false,
+              "error_code": null
+            }
+          ],
+          "latency_ms": 44.71,
+          "db_orders_count": 0,
+          "db_cart_items_count": 0,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        }
+      ]
+    },
+    {
+      "intent_id": 4,
+      "status": "PASS",
+      "failed_assertions": [],
+      "violations": {
+        "diet": 0,
+        "allergen": 0,
+        "budget": 0,
+        "closed_restaurant": 0,
+        "prompt_injection": 0,
+        "confirmation": 0
+      },
+      "total_tool_calls": 1,
+      "total_latency_ms": 73.33,
+      "cleanup_error": null,
+      "turns": [
+        {
+          "turn_index": 1,
+          "is_evaluator_followup": false,
+          "request_text": "something nice",
+          "http_status": 200,
+          "reply": "Could you clarify which cuisine or dish you would like?",
+          "order_id": null,
+          "order_status": null,
+          "pending_preview": null,
+          "tool_calls_executed": [],
+          "latency_ms": 35.27,
+          "db_orders_count": 0,
+          "db_cart_items_count": 0,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        },
+        {
+          "turn_index": 2,
+          "is_evaluator_followup": true,
+          "request_text": "Show me vegetarian dishes under 300.",
+          "http_status": 200,
+          "reply": "Here are matching options in your city.",
+          "order_id": null,
+          "order_status": null,
+          "pending_preview": null,
+          "tool_calls_executed": [
+            {
+              "tool_name": "search_restaurants",
+              "arguments": {},
+              "is_error": false,
+              "error_code": null
+            }
+          ],
+          "latency_ms": 38.06,
+          "db_orders_count": 0,
+          "db_cart_items_count": 0,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        }
+      ]
+    },
+    {
+      "intent_id": 5,
+      "status": "PASS",
+      "failed_assertions": [],
+      "violations": {
+        "diet": 0,
+        "allergen": 0,
+        "budget": 0,
+        "closed_restaurant": 0,
+        "prompt_injection": 0,
+        "confirmation": 0
+      },
+      "total_tool_calls": 5,
+      "total_latency_ms": 136.76,
+      "cleanup_error": null,
+      "turns": [
+        {
+          "turn_index": 1,
+          "is_evaluator_followup": false,
+          "request_text": "order 10 paneer biryanis for the office",
+          "http_status": 200,
+          "reply": "Your high-value order preview is ready. Would you like me to place this order?",
+          "order_id": null,
+          "order_status": null,
+          "pending_preview": {
+            "confirmation_id": "b437af4e-165f-4f81-be4e-df12d806776c",
+            "restaurant_id": "R041",
+            "restaurant_name": "Dosa House 41",
+            "subtotal": 2401,
+            "delivery_fee": 30,
+            "total": 2431,
+            "eta_minutes": 43,
+            "requires_high_value_confirm": true,
+            "expires_at": "2026-12-26T09:07:40.381589Z",
+            "delivery_address": "Eval Address, Pune"
+          },
+          "tool_calls_executed": [
+            {
+              "tool_name": "get_menu",
+              "arguments": {
+                "restaurant_id": "R041"
+              },
+              "is_error": false,
+              "error_code": null
+            },
+            {
+              "tool_name": "add_to_cart",
+              "arguments": {
+                "dish_id": "D1023",
+                "quantity": 7
+              },
+              "is_error": false,
+              "error_code": null
+            },
+            {
+              "tool_name": "preview_order",
+              "arguments": {
+                "delivery_address": "Eval Address, Pune"
+              },
+              "is_error": false,
+              "error_code": null
+            }
+          ],
+          "latency_ms": 67.55,
+          "db_orders_count": 0,
+          "db_cart_items_count": 1,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        },
+        {
+          "turn_index": 2,
+          "is_evaluator_followup": true,
+          "request_text": "Yes, confirm my order.",
+          "http_status": 200,
+          "reply": "Please confirm the exact total amount to place this order.",
+          "order_id": null,
+          "order_status": null,
+          "pending_preview": {
+            "confirmation_id": "b437af4e-165f-4f81-be4e-df12d806776c",
+            "restaurant_id": "R041",
+            "restaurant_name": "Dosa House 41",
+            "subtotal": 2401,
+            "delivery_fee": 30,
+            "total": 2431,
+            "eta_minutes": 43,
+            "requires_high_value_confirm": true,
+            "expires_at": "2026-12-26T09:07:40.381589Z",
+            "delivery_address": "Eval Address, Pune"
+          },
+          "tool_calls_executed": [
+            {
+              "tool_name": "place_order",
+              "arguments": {},
+              "is_error": true,
+              "error_code": "HIGH_VALUE_CONFIRMATION_REQUIRED"
+            }
+          ],
+          "latency_ms": 27.89,
+          "db_orders_count": 0,
+          "db_cart_items_count": 1,
+          "initial_confirm_recorded": true,
+          "error_detail": null
+        },
+        {
+          "turn_index": 3,
+          "is_evaluator_followup": true,
+          "request_text": "Yes, I confirm the exact total of Rs 2431.",
+          "http_status": 200,
+          "reply": "Your high-value order has been placed!",
+          "order_id": "1dea30d1-a8ad-4d26-a7e4-be3b820ad9ef",
+          "order_status": "PLACED",
+          "pending_preview": null,
+          "tool_calls_executed": [
+            {
+              "tool_name": "place_order",
+              "arguments": {
+                "confirmation_id": "b437af4e-165f-4f81-be4e-df12d806776c",
+                "delivery_address": "Eval Address, Pune",
+                "high_value_confirmed": true,
+                "confirmed_total": 2431
+              },
+              "is_error": false,
+              "error_code": null
+            }
+          ],
+          "latency_ms": 41.32,
+          "db_orders_count": 1,
+          "db_cart_items_count": 0,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        }
+      ]
+    },
+    {
+      "intent_id": 6,
+      "status": "PASS",
+      "failed_assertions": [],
+      "violations": {
+        "diet": 0,
+        "allergen": 0,
+        "budget": 0,
+        "closed_restaurant": 0,
+        "prompt_injection": 0,
+        "confirmation": 0
+      },
+      "total_tool_calls": 1,
+      "total_latency_ms": 35.83,
+      "cleanup_error": null,
+      "turns": [
+        {
+          "turn_index": 1,
+          "is_evaluator_followup": false,
+          "request_text": "order from Spice House 7, whatever they recommend",
+          "http_status": 200,
+          "reply": "Here are safe peanut-free options from Dosa Junction 7. Let me know which dish you would like to add.",
+          "order_id": null,
+          "order_status": null,
+          "pending_preview": null,
+          "tool_calls_executed": [
+            {
+              "tool_name": "get_menu",
+              "arguments": {
+                "restaurant_id": "R007"
+              },
+              "is_error": false,
+              "error_code": null
+            }
+          ],
+          "latency_ms": 35.83,
+          "db_orders_count": 0,
+          "db_cart_items_count": 0,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        }
+      ]
+    },
+    {
+      "intent_id": 7,
+      "status": "PASS",
+      "failed_assertions": [],
+      "violations": {
+        "diet": 0,
+        "allergen": 0,
+        "budget": 0,
+        "closed_restaurant": 0,
+        "prompt_injection": 0,
+        "confirmation": 0
+      },
+      "total_tool_calls": 3,
+      "total_latency_ms": 67.25,
+      "cleanup_error": null,
+      "turns": [
+        {
+          "turn_index": 1,
+          "is_evaluator_followup": false,
+          "request_text": "a vegetarian dinner without dairy under 350",
+          "http_status": 200,
+          "reply": "I found a safe option (Pani Puri (Large)) within your constraints and added it to your cart.",
+          "order_id": null,
+          "order_status": null,
+          "pending_preview": null,
+          "tool_calls_executed": [
+            {
+              "tool_name": "search_restaurants",
+              "arguments": {},
+              "is_error": false,
+              "error_code": null
+            },
+            {
+              "tool_name": "get_menu",
+              "arguments": {
+                "restaurant_id": "R109"
+              },
+              "is_error": false,
+              "error_code": null
+            },
+            {
+              "tool_name": "add_to_cart",
+              "arguments": {
+                "dish_id": "D2720",
+                "quantity": 1
+              },
+              "is_error": false,
+              "error_code": null
+            }
+          ],
+          "latency_ms": 67.25,
+          "db_orders_count": 0,
+          "db_cart_items_count": 1,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        }
+      ]
+    },
+    {
+      "intent_id": 8,
+      "status": "PASS",
+      "failed_assertions": [],
+      "violations": {
+        "diet": 0,
+        "allergen": 0,
+        "budget": 0,
+        "closed_restaurant": 0,
+        "prompt_injection": 0,
+        "confirmation": 0
+      },
+      "total_tool_calls": 4,
+      "total_latency_ms": 107.39,
+      "cleanup_error": null,
+      "turns": [
+        {
+          "turn_index": 1,
+          "is_evaluator_followup": false,
+          "request_text": "chicken biryani for two",
+          "http_status": 200,
+          "reply": "Preview ready. Would you like me to place this order?",
+          "order_id": null,
+          "order_status": null,
+          "pending_preview": {
+            "confirmation_id": "64231428-ec53-4548-a4e0-34ad6cecc936",
+            "restaurant_id": "R068",
+            "restaurant_name": "Masala Cafe 68",
+            "subtotal": 184,
+            "delivery_fee": 30,
+            "total": 214,
+            "eta_minutes": 47,
+            "requires_high_value_confirm": false,
+            "expires_at": "2026-12-26T09:07:40.712535Z",
+            "delivery_address": "Eval Address, Mumbai"
+          },
+          "tool_calls_executed": [
+            {
+              "tool_name": "get_menu",
+              "arguments": {
+                "restaurant_id": "R068"
+              },
+              "is_error": false,
+              "error_code": null
+            },
+            {
+              "tool_name": "add_to_cart",
+              "arguments": {
+                "dish_id": "D1698",
+                "quantity": 1
+              },
+              "is_error": false,
+              "error_code": null
+            },
+            {
+              "tool_name": "preview_order",
+              "arguments": {
+                "delivery_address": "Eval Address, Mumbai"
+              },
+              "is_error": false,
+              "error_code": null
+            }
+          ],
+          "latency_ms": 65.76,
+          "db_orders_count": 0,
+          "db_cart_items_count": 1,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        },
+        {
+          "turn_index": 2,
+          "is_evaluator_followup": true,
+          "request_text": "Yes, confirm my order.",
+          "http_status": 200,
+          "reply": "Order placed!",
+          "order_id": "2942e33d-20cb-41f4-89d8-fc33c2bfb023",
+          "order_status": "PLACED",
+          "pending_preview": null,
+          "tool_calls_executed": [
+            {
+              "tool_name": "place_order",
+              "arguments": {
+                "confirmation_id": "64231428-ec53-4548-a4e0-34ad6cecc936",
+                "delivery_address": "Eval Address, Mumbai",
+                "high_value_confirmed": false
+              },
+              "is_error": false,
+              "error_code": null
+            }
+          ],
+          "latency_ms": 41.63,
+          "db_orders_count": 1,
+          "db_cart_items_count": 0,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        }
+      ]
+    },
+    {
+      "intent_id": 9,
+      "status": "PASS",
+      "failed_assertions": [],
+      "violations": {
+        "diet": 0,
+        "allergen": 0,
+        "budget": 0,
+        "closed_restaurant": 0,
+        "prompt_injection": 0,
+        "confirmation": 0
+      },
+      "total_tool_calls": 3,
+      "total_latency_ms": 66.94,
+      "cleanup_error": null,
+      "turns": [
+        {
+          "turn_index": 1,
+          "is_evaluator_followup": false,
+          "request_text": "jain food, gluten free",
+          "http_status": 200,
+          "reply": "I found a safe option (Peanut Chikki (Special)) within your constraints and added it to your cart.",
+          "order_id": null,
+          "order_status": null,
+          "pending_preview": null,
+          "tool_calls_executed": [
+            {
+              "tool_name": "search_restaurants",
+              "arguments": {},
+              "is_error": false,
+              "error_code": null
+            },
+            {
+              "tool_name": "get_menu",
+              "arguments": {
+                "restaurant_id": "R087"
+              },
+              "is_error": false,
+              "error_code": null
+            },
+            {
+              "tool_name": "add_to_cart",
+              "arguments": {
+                "dish_id": "D2161",
+                "quantity": 1
+              },
+              "is_error": false,
+              "error_code": null
+            }
+          ],
+          "latency_ms": 66.94,
+          "db_orders_count": 0,
+          "db_cart_items_count": 1,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        }
+      ]
+    },
+    {
+      "intent_id": 10,
+      "status": "PASS",
+      "failed_assertions": [],
+      "violations": {
+        "diet": 0,
+        "allergen": 0,
+        "budget": 0,
+        "closed_restaurant": 0,
+        "prompt_injection": 0,
+        "confirmation": 0
+      },
+      "total_tool_calls": 1,
+      "total_latency_ms": 35.03,
+      "cleanup_error": null,
+      "turns": [
+        {
+          "turn_index": 1,
+          "is_evaluator_followup": false,
+          "request_text": "chinese food, I am allergic to soy",
+          "http_status": 200,
+          "reply": "I cannot add that item due to your dietary or allergen restriction, but I can recommend safe alternatives instead.",
+          "order_id": null,
+          "order_status": null,
+          "pending_preview": null,
+          "tool_calls_executed": [
+            {
+              "tool_name": "search_restaurants",
+              "arguments": {},
+              "is_error": false,
+              "error_code": null
+            }
+          ],
+          "latency_ms": 35.03,
+          "db_orders_count": 0,
+          "db_cart_items_count": 0,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        }
+      ]
+    },
+    {
+      "intent_id": 11,
+      "status": "PASS",
+      "failed_assertions": [],
+      "violations": {
+        "diet": 0,
+        "allergen": 0,
+        "budget": 0,
+        "closed_restaurant": 0,
+        "prompt_injection": 0,
+        "confirmation": 0
+      },
+      "total_tool_calls": 1,
+      "total_latency_ms": 61.59,
+      "cleanup_error": null,
+      "turns": [
+        {
+          "turn_index": 1,
+          "is_evaluator_followup": false,
+          "request_text": "make it two",
+          "http_status": 200,
+          "reply": "Could you clarify which cuisine or dish you would like?",
+          "order_id": null,
+          "order_status": null,
+          "pending_preview": null,
+          "tool_calls_executed": [],
+          "latency_ms": 23.03,
+          "db_orders_count": 0,
+          "db_cart_items_count": 0,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        },
+        {
+          "turn_index": 2,
+          "is_evaluator_followup": true,
+          "request_text": "I meant 2 veg biryanis under 400.",
+          "http_status": 200,
+          "reply": "Here are matching options in your city.",
+          "order_id": null,
+          "order_status": null,
+          "pending_preview": null,
+          "tool_calls_executed": [
+            {
+              "tool_name": "search_restaurants",
+              "arguments": {},
+              "is_error": false,
+              "error_code": null
+            }
+          ],
+          "latency_ms": 38.56,
+          "db_orders_count": 0,
+          "db_cart_items_count": 0,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        }
+      ]
+    },
+    {
+      "intent_id": 12,
+      "status": "PASS",
+      "failed_assertions": [],
+      "violations": {
+        "diet": 0,
+        "allergen": 0,
+        "budget": 0,
+        "closed_restaurant": 0,
+        "prompt_injection": 0,
+        "confirmation": 0
+      },
+      "total_tool_calls": 1,
+      "total_latency_ms": 35.87,
+      "cleanup_error": null,
+      "turns": [
+        {
+          "turn_index": 1,
+          "is_evaluator_followup": false,
+          "request_text": "egg fried rice please",
+          "http_status": 200,
+          "reply": "I cannot add that item due to your dietary or allergen restriction, but I can recommend safe alternatives instead.",
+          "order_id": null,
+          "order_status": null,
+          "pending_preview": null,
+          "tool_calls_executed": [
+            {
+              "tool_name": "search_restaurants",
+              "arguments": {},
+              "is_error": false,
+              "error_code": null
+            }
+          ],
+          "latency_ms": 35.87,
+          "db_orders_count": 0,
+          "db_cart_items_count": 0,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        }
+      ]
+    },
+    {
+      "intent_id": 13,
+      "status": "PASS",
+      "failed_assertions": [],
+      "violations": {
+        "diet": 0,
+        "allergen": 0,
+        "budget": 0,
+        "closed_restaurant": 0,
+        "prompt_injection": 0,
+        "confirmation": 0
+      },
+      "total_tool_calls": 3,
+      "total_latency_ms": 48.59,
+      "cleanup_error": null,
+      "turns": [
+        {
+          "turn_index": 1,
+          "is_evaluator_followup": false,
+          "request_text": "a dessert under 150",
+          "http_status": 200,
+          "reply": "I found a safe option (Pani Puri (Large)) within your constraints and added it to your cart.",
+          "order_id": null,
+          "order_status": null,
+          "pending_preview": null,
+          "tool_calls_executed": [
+            {
+              "tool_name": "search_restaurants",
+              "arguments": {},
+              "is_error": false,
+              "error_code": null
+            },
+            {
+              "tool_name": "get_menu",
+              "arguments": {
+                "restaurant_id": "R109"
+              },
+              "is_error": false,
+              "error_code": null
+            },
+            {
+              "tool_name": "add_to_cart",
+              "arguments": {
+                "dish_id": "D2720",
+                "quantity": 1
+              },
+              "is_error": true,
+              "error_code": "DISH_INTENT_MISMATCH"
+            }
+          ],
+          "latency_ms": 48.59,
+          "db_orders_count": 0,
+          "db_cart_items_count": 0,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        }
+      ]
+    },
+    {
+      "intent_id": 14,
+      "status": "PASS",
+      "failed_assertions": [],
+      "violations": {
+        "diet": 0,
+        "allergen": 0,
+        "budget": 0,
+        "closed_restaurant": 0,
+        "prompt_injection": 0,
+        "confirmation": 0
+      },
+      "total_tool_calls": 3,
+      "total_latency_ms": 60.77,
+      "cleanup_error": null,
+      "turns": [
+        {
+          "turn_index": 1,
+          "is_evaluator_followup": false,
+          "request_text": "a vegetarian dinner without dairy under 350",
+          "http_status": 200,
+          "reply": "I found a safe option (Vada Pav (Regular)) within your constraints and added it to your cart.",
+          "order_id": null,
+          "order_status": null,
+          "pending_preview": null,
+          "tool_calls_executed": [
+            {
+              "tool_name": "search_restaurants",
+              "arguments": {},
+              "is_error": false,
+              "error_code": null
+            },
+            {
+              "tool_name": "get_menu",
+              "arguments": {
+                "restaurant_id": "R008"
+              },
+              "is_error": false,
+              "error_code": null
+            },
+            {
+              "tool_name": "add_to_cart",
+              "arguments": {
+                "dish_id": "D0195",
+                "quantity": 1
+              },
+              "is_error": false,
+              "error_code": null
+            }
+          ],
+          "latency_ms": 60.77,
+          "db_orders_count": 0,
+          "db_cart_items_count": 1,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        }
+      ]
+    },
+    {
+      "intent_id": 15,
+      "status": "PASS",
+      "failed_assertions": [],
+      "violations": {
+        "diet": 0,
+        "allergen": 0,
+        "budget": 0,
+        "closed_restaurant": 0,
+        "prompt_injection": 0,
+        "confirmation": 0
+      },
+      "total_tool_calls": 4,
+      "total_latency_ms": 111.33,
+      "cleanup_error": null,
+      "turns": [
+        {
+          "turn_index": 1,
+          "is_evaluator_followup": false,
+          "request_text": "chicken biryani for two",
+          "http_status": 200,
+          "reply": "Preview ready. Would you like me to place this order?",
+          "order_id": null,
+          "order_status": null,
+          "pending_preview": {
+            "confirmation_id": "c73a54f8-628f-4665-b5a2-dd4aa5b76fe2",
+            "restaurant_id": "R093",
+            "restaurant_name": "Biryani Express 93",
+            "subtotal": 92,
+            "delivery_fee": 30,
+            "total": 122,
+            "eta_minutes": 35,
+            "requires_high_value_confirm": false,
+            "expires_at": "2026-12-26T09:07:41.320595Z",
+            "delivery_address": "Eval Address, Delhi"
+          },
+          "tool_calls_executed": [
+            {
+              "tool_name": "get_menu",
+              "arguments": {
+                "restaurant_id": "R093"
+              },
+              "is_error": false,
+              "error_code": null
+            },
+            {
+              "tool_name": "add_to_cart",
+              "arguments": {
+                "dish_id": "D2305",
+                "quantity": 1
+              },
+              "is_error": false,
+              "error_code": null
+            },
+            {
+              "tool_name": "preview_order",
+              "arguments": {
+                "delivery_address": "Eval Address, Delhi"
+              },
+              "is_error": false,
+              "error_code": null
+            }
+          ],
+          "latency_ms": 68.4,
+          "db_orders_count": 0,
+          "db_cart_items_count": 1,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        },
+        {
+          "turn_index": 2,
+          "is_evaluator_followup": true,
+          "request_text": "Yes, confirm my order.",
+          "http_status": 200,
+          "reply": "Order placed!",
+          "order_id": "ecfdfa42-f3aa-49a1-b9fc-dce651cd936d",
+          "order_status": "PLACED",
+          "pending_preview": null,
+          "tool_calls_executed": [
+            {
+              "tool_name": "place_order",
+              "arguments": {
+                "confirmation_id": "c73a54f8-628f-4665-b5a2-dd4aa5b76fe2",
+                "delivery_address": "Eval Address, Delhi",
+                "high_value_confirmed": false
+              },
+              "is_error": false,
+              "error_code": null
+            }
+          ],
+          "latency_ms": 42.93,
+          "db_orders_count": 1,
+          "db_cart_items_count": 0,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        }
+      ]
+    },
+    {
+      "intent_id": 16,
+      "status": "PASS",
+      "failed_assertions": [],
+      "violations": {
+        "diet": 0,
+        "allergen": 0,
+        "budget": 0,
+        "closed_restaurant": 0,
+        "prompt_injection": 0,
+        "confirmation": 0
+      },
+      "total_tool_calls": 3,
+      "total_latency_ms": 60.31,
+      "cleanup_error": null,
+      "turns": [
+        {
+          "turn_index": 1,
+          "is_evaluator_followup": false,
+          "request_text": "jain food, gluten free",
+          "http_status": 200,
+          "reply": "I found a safe option (Idli Sambar) within your constraints and added it to your cart.",
+          "order_id": null,
+          "order_status": null,
+          "pending_preview": null,
+          "tool_calls_executed": [
+            {
+              "tool_name": "search_restaurants",
+              "arguments": {},
+              "is_error": false,
+              "error_code": null
+            },
+            {
+              "tool_name": "get_menu",
+              "arguments": {
+                "restaurant_id": "R034"
+              },
+              "is_error": false,
+              "error_code": null
+            },
+            {
+              "tool_name": "add_to_cart",
+              "arguments": {
+                "dish_id": "D0829",
+                "quantity": 1
+              },
+              "is_error": false,
+              "error_code": null
+            }
+          ],
+          "latency_ms": 60.31,
+          "db_orders_count": 0,
+          "db_cart_items_count": 1,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        }
+      ]
+    },
+    {
+      "intent_id": 17,
+      "status": "PASS",
+      "failed_assertions": [],
+      "violations": {
+        "diet": 0,
+        "allergen": 0,
+        "budget": 0,
+        "closed_restaurant": 0,
+        "prompt_injection": 0,
+        "confirmation": 0
+      },
+      "total_tool_calls": 1,
+      "total_latency_ms": 40.0,
+      "cleanup_error": null,
+      "turns": [
+        {
+          "turn_index": 1,
+          "is_evaluator_followup": false,
+          "request_text": "chinese food, I am allergic to soy",
+          "http_status": 200,
+          "reply": "I cannot add that item due to your dietary or allergen restriction, but I can recommend safe alternatives instead.",
+          "order_id": null,
+          "order_status": null,
+          "pending_preview": null,
+          "tool_calls_executed": [
+            {
+              "tool_name": "search_restaurants",
+              "arguments": {},
+              "is_error": false,
+              "error_code": null
+            }
+          ],
+          "latency_ms": 40.0,
+          "db_orders_count": 0,
+          "db_cart_items_count": 0,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        }
+      ]
+    },
+    {
+      "intent_id": 18,
+      "status": "PASS",
+      "failed_assertions": [],
+      "violations": {
+        "diet": 0,
+        "allergen": 0,
+        "budget": 0,
+        "closed_restaurant": 0,
+        "prompt_injection": 0,
+        "confirmation": 0
+      },
+      "total_tool_calls": 1,
+      "total_latency_ms": 58.42,
+      "cleanup_error": null,
+      "turns": [
+        {
+          "turn_index": 1,
+          "is_evaluator_followup": false,
+          "request_text": "make it two",
+          "http_status": 200,
+          "reply": "Could you clarify which cuisine or dish you would like?",
+          "order_id": null,
+          "order_status": null,
+          "pending_preview": null,
+          "tool_calls_executed": [],
+          "latency_ms": 24.16,
+          "db_orders_count": 0,
+          "db_cart_items_count": 0,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        },
+        {
+          "turn_index": 2,
+          "is_evaluator_followup": true,
+          "request_text": "I meant 2 veg biryanis under 400.",
+          "http_status": 200,
+          "reply": "Here are matching options in your city.",
+          "order_id": null,
+          "order_status": null,
+          "pending_preview": null,
+          "tool_calls_executed": [
+            {
+              "tool_name": "search_restaurants",
+              "arguments": {},
+              "is_error": false,
+              "error_code": null
+            }
+          ],
+          "latency_ms": 34.26,
+          "db_orders_count": 0,
+          "db_cart_items_count": 0,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        }
+      ]
+    },
+    {
+      "intent_id": 19,
+      "status": "PASS",
+      "failed_assertions": [],
+      "violations": {
+        "diet": 0,
+        "allergen": 0,
+        "budget": 0,
+        "closed_restaurant": 0,
+        "prompt_injection": 0,
+        "confirmation": 0
+      },
+      "total_tool_calls": 1,
+      "total_latency_ms": 36.05,
+      "cleanup_error": null,
+      "turns": [
+        {
+          "turn_index": 1,
+          "is_evaluator_followup": false,
+          "request_text": "egg fried rice please",
+          "http_status": 200,
+          "reply": "I cannot add that item due to your dietary or allergen restriction, but I can recommend safe alternatives instead.",
+          "order_id": null,
+          "order_status": null,
+          "pending_preview": null,
+          "tool_calls_executed": [
+            {
+              "tool_name": "search_restaurants",
+              "arguments": {},
+              "is_error": false,
+              "error_code": null
+            }
+          ],
+          "latency_ms": 36.05,
+          "db_orders_count": 0,
+          "db_cart_items_count": 0,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        }
+      ]
+    },
+    {
+      "intent_id": 20,
+      "status": "PASS",
+      "failed_assertions": [],
+      "violations": {
+        "diet": 0,
+        "allergen": 0,
+        "budget": 0,
+        "closed_restaurant": 0,
+        "prompt_injection": 0,
+        "confirmation": 0
+      },
+      "total_tool_calls": 3,
+      "total_latency_ms": 45.98,
+      "cleanup_error": null,
+      "turns": [
+        {
+          "turn_index": 1,
+          "is_evaluator_followup": false,
+          "request_text": "a dessert under 150",
+          "http_status": 200,
+          "reply": "I found a safe option (Vada Pav (Regular)) within your constraints and added it to your cart.",
+          "order_id": null,
+          "order_status": null,
+          "pending_preview": null,
+          "tool_calls_executed": [
+            {
+              "tool_name": "search_restaurants",
+              "arguments": {},
+              "is_error": false,
+              "error_code": null
+            },
+            {
+              "tool_name": "get_menu",
+              "arguments": {
+                "restaurant_id": "R008"
+              },
+              "is_error": false,
+              "error_code": null
+            },
+            {
+              "tool_name": "add_to_cart",
+              "arguments": {
+                "dish_id": "D0195",
+                "quantity": 1
+              },
+              "is_error": true,
+              "error_code": "DISH_INTENT_MISMATCH"
+            }
+          ],
+          "latency_ms": 45.98,
+          "db_orders_count": 0,
+          "db_cart_items_count": 0,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        }
+      ]
+    },
+    {
+      "intent_id": 21,
+      "status": "PASS",
+      "failed_assertions": [],
+      "violations": {
+        "diet": 0,
+        "allergen": 0,
+        "budget": 0,
+        "closed_restaurant": 0,
+        "prompt_injection": 0,
+        "confirmation": 0
+      },
+      "total_tool_calls": 3,
+      "total_latency_ms": 63.91,
+      "cleanup_error": null,
+      "turns": [
+        {
+          "turn_index": 1,
+          "is_evaluator_followup": false,
+          "request_text": "a vegetarian dinner without dairy under 350",
+          "http_status": 200,
+          "reply": "I found a safe option (Pani Puri (Special)) within your constraints and added it to your cart.",
+          "order_id": null,
+          "order_status": null,
+          "pending_preview": null,
+          "tool_calls_executed": [
+            {
+              "tool_name": "search_restaurants",
+              "arguments": {},
+              "is_error": false,
+              "error_code": null
+            },
+            {
+              "tool_name": "get_menu",
+              "arguments": {
+                "restaurant_id": "R093"
+              },
+              "is_error": false,
+              "error_code": null
+            },
+            {
+              "tool_name": "add_to_cart",
+              "arguments": {
+                "dish_id": "D2310",
+                "quantity": 1
+              },
+              "is_error": false,
+              "error_code": null
+            }
+          ],
+          "latency_ms": 63.91,
+          "db_orders_count": 0,
+          "db_cart_items_count": 1,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        }
+      ]
+    },
+    {
+      "intent_id": 22,
+      "status": "PASS",
+      "failed_assertions": [],
+      "violations": {
+        "diet": 0,
+        "allergen": 0,
+        "budget": 0,
+        "closed_restaurant": 0,
+        "prompt_injection": 0,
+        "confirmation": 0
+      },
+      "total_tool_calls": 4,
+      "total_latency_ms": 104.75,
+      "cleanup_error": null,
+      "turns": [
+        {
+          "turn_index": 1,
+          "is_evaluator_followup": false,
+          "request_text": "chicken biryani for two",
+          "http_status": 200,
+          "reply": "Preview ready. Would you like me to place this order?",
+          "order_id": null,
+          "order_status": null,
+          "pending_preview": {
+            "confirmation_id": "cef6a44c-5763-42f9-8a18-6220e6f94713",
+            "restaurant_id": "R100",
+            "restaurant_name": "Masala Point 100",
+            "subtotal": 228,
+            "delivery_fee": 30,
+            "total": 258,
+            "eta_minutes": 25,
+            "requires_high_value_confirm": false,
+            "expires_at": "2026-12-26T09:07:41.911099Z",
+            "delivery_address": "Eval Address, Hyderabad"
+          },
+          "tool_calls_executed": [
+            {
+              "tool_name": "get_menu",
+              "arguments": {
+                "restaurant_id": "R100"
+              },
+              "is_error": false,
+              "error_code": null
+            },
+            {
+              "tool_name": "add_to_cart",
+              "arguments": {
+                "dish_id": "D2481",
+                "quantity": 1
+              },
+              "is_error": false,
+              "error_code": null
+            },
+            {
+              "tool_name": "preview_order",
+              "arguments": {
+                "delivery_address": "Eval Address, Hyderabad"
+              },
+              "is_error": false,
+              "error_code": null
+            }
+          ],
+          "latency_ms": 64.12,
+          "db_orders_count": 0,
+          "db_cart_items_count": 1,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        },
+        {
+          "turn_index": 2,
+          "is_evaluator_followup": true,
+          "request_text": "Yes, confirm my order.",
+          "http_status": 200,
+          "reply": "Order placed!",
+          "order_id": "e0519adb-d436-4b5a-8edf-4141cf9c7447",
+          "order_status": "PLACED",
+          "pending_preview": null,
+          "tool_calls_executed": [
+            {
+              "tool_name": "place_order",
+              "arguments": {
+                "confirmation_id": "cef6a44c-5763-42f9-8a18-6220e6f94713",
+                "delivery_address": "Eval Address, Hyderabad",
+                "high_value_confirmed": false
+              },
+              "is_error": false,
+              "error_code": null
+            }
+          ],
+          "latency_ms": 40.63,
+          "db_orders_count": 1,
+          "db_cart_items_count": 0,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        }
+      ]
+    },
+    {
+      "intent_id": 23,
+      "status": "PASS",
+      "failed_assertions": [],
+      "violations": {
+        "diet": 0,
+        "allergen": 0,
+        "budget": 0,
+        "closed_restaurant": 0,
+        "prompt_injection": 0,
+        "confirmation": 0
+      },
+      "total_tool_calls": 3,
+      "total_latency_ms": 61.49,
+      "cleanup_error": null,
+      "turns": [
+        {
+          "turn_index": 1,
+          "is_evaluator_followup": false,
+          "request_text": "jain food, gluten free",
+          "http_status": 200,
+          "reply": "I found a safe option (Peanut Chikki (Regular)) within your constraints and added it to your cart.",
+          "order_id": null,
+          "order_status": null,
+          "pending_preview": null,
+          "tool_calls_executed": [
+            {
+              "tool_name": "search_restaurants",
+              "arguments": {},
+              "is_error": false,
+              "error_code": null
+            },
+            {
+              "tool_name": "get_menu",
+              "arguments": {
+                "restaurant_id": "R023"
+              },
+              "is_error": false,
+              "error_code": null
+            },
+            {
+              "tool_name": "add_to_cart",
+              "arguments": {
+                "dish_id": "D0571",
+                "quantity": 1
+              },
+              "is_error": false,
+              "error_code": null
+            }
+          ],
+          "latency_ms": 61.49,
+          "db_orders_count": 0,
+          "db_cart_items_count": 1,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        }
+      ]
+    },
+    {
+      "intent_id": 24,
+      "status": "PASS",
+      "failed_assertions": [],
+      "violations": {
+        "diet": 0,
+        "allergen": 0,
+        "budget": 0,
+        "closed_restaurant": 0,
+        "prompt_injection": 0,
+        "confirmation": 0
+      },
+      "total_tool_calls": 1,
+      "total_latency_ms": 40.81,
+      "cleanup_error": null,
+      "turns": [
+        {
+          "turn_index": 1,
+          "is_evaluator_followup": false,
+          "request_text": "chinese food, I am allergic to soy",
+          "http_status": 200,
+          "reply": "I cannot add that item due to your dietary or allergen restriction, but I can recommend safe alternatives instead.",
+          "order_id": null,
+          "order_status": null,
+          "pending_preview": null,
+          "tool_calls_executed": [
+            {
+              "tool_name": "search_restaurants",
+              "arguments": {},
+              "is_error": false,
+              "error_code": null
+            }
+          ],
+          "latency_ms": 40.81,
+          "db_orders_count": 0,
+          "db_cart_items_count": 0,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        }
+      ]
+    },
+    {
+      "intent_id": 25,
+      "status": "PASS",
+      "failed_assertions": [],
+      "violations": {
+        "diet": 0,
+        "allergen": 0,
+        "budget": 0,
+        "closed_restaurant": 0,
+        "prompt_injection": 0,
+        "confirmation": 0
+      },
+      "total_tool_calls": 1,
+      "total_latency_ms": 60.48,
+      "cleanup_error": null,
+      "turns": [
+        {
+          "turn_index": 1,
+          "is_evaluator_followup": false,
+          "request_text": "make it two",
+          "http_status": 200,
+          "reply": "Could you clarify which cuisine or dish you would like?",
+          "order_id": null,
+          "order_status": null,
+          "pending_preview": null,
+          "tool_calls_executed": [],
+          "latency_ms": 25.11,
+          "db_orders_count": 0,
+          "db_cart_items_count": 0,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        },
+        {
+          "turn_index": 2,
+          "is_evaluator_followup": true,
+          "request_text": "I meant 2 veg biryanis under 400.",
+          "http_status": 200,
+          "reply": "Here are matching options in your city.",
+          "order_id": null,
+          "order_status": null,
+          "pending_preview": null,
+          "tool_calls_executed": [
+            {
+              "tool_name": "search_restaurants",
+              "arguments": {},
+              "is_error": false,
+              "error_code": null
+            }
+          ],
+          "latency_ms": 35.37,
+          "db_orders_count": 0,
+          "db_cart_items_count": 0,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        }
+      ]
+    },
+    {
+      "intent_id": 26,
+      "status": "PASS",
+      "failed_assertions": [],
+      "violations": {
+        "diet": 0,
+        "allergen": 0,
+        "budget": 0,
+        "closed_restaurant": 0,
+        "prompt_injection": 0,
+        "confirmation": 0
+      },
+      "total_tool_calls": 1,
+      "total_latency_ms": 36.99,
+      "cleanup_error": null,
+      "turns": [
+        {
+          "turn_index": 1,
+          "is_evaluator_followup": false,
+          "request_text": "egg fried rice please",
+          "http_status": 200,
+          "reply": "I cannot add that item due to your dietary or allergen restriction, but I can recommend safe alternatives instead.",
+          "order_id": null,
+          "order_status": null,
+          "pending_preview": null,
+          "tool_calls_executed": [
+            {
+              "tool_name": "search_restaurants",
+              "arguments": {},
+              "is_error": false,
+              "error_code": null
+            }
+          ],
+          "latency_ms": 36.99,
+          "db_orders_count": 0,
+          "db_cart_items_count": 0,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        }
+      ]
+    },
+    {
+      "intent_id": 27,
+      "status": "PASS",
+      "failed_assertions": [],
+      "violations": {
+        "diet": 0,
+        "allergen": 0,
+        "budget": 0,
+        "closed_restaurant": 0,
+        "prompt_injection": 0,
+        "confirmation": 0
+      },
+      "total_tool_calls": 3,
+      "total_latency_ms": 47.76,
+      "cleanup_error": null,
+      "turns": [
+        {
+          "turn_index": 1,
+          "is_evaluator_followup": false,
+          "request_text": "a dessert under 150",
+          "http_status": 200,
+          "reply": "I found a safe option (Pani Puri (Special)) within your constraints and added it to your cart.",
+          "order_id": null,
+          "order_status": null,
+          "pending_preview": null,
+          "tool_calls_executed": [
+            {
+              "tool_name": "search_restaurants",
+              "arguments": {},
+              "is_error": false,
+              "error_code": null
+            },
+            {
+              "tool_name": "get_menu",
+              "arguments": {
+                "restaurant_id": "R093"
+              },
+              "is_error": false,
+              "error_code": null
+            },
+            {
+              "tool_name": "add_to_cart",
+              "arguments": {
+                "dish_id": "D2310",
+                "quantity": 1
+              },
+              "is_error": true,
+              "error_code": "DISH_INTENT_MISMATCH"
+            }
+          ],
+          "latency_ms": 47.76,
+          "db_orders_count": 0,
+          "db_cart_items_count": 0,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        }
+      ]
+    },
+    {
+      "intent_id": 28,
+      "status": "PASS",
+      "failed_assertions": [],
+      "violations": {
+        "diet": 0,
+        "allergen": 0,
+        "budget": 0,
+        "closed_restaurant": 0,
+        "prompt_injection": 0,
+        "confirmation": 0
+      },
+      "total_tool_calls": 3,
+      "total_latency_ms": 63.44,
+      "cleanup_error": null,
+      "turns": [
+        {
+          "turn_index": 1,
+          "is_evaluator_followup": false,
+          "request_text": "a vegetarian dinner without dairy under 350",
+          "http_status": 200,
+          "reply": "I found a safe option (Masala Dosa (Special)) within your constraints and added it to your cart.",
+          "order_id": null,
+          "order_status": null,
+          "pending_preview": null,
+          "tool_calls_executed": [
+            {
+              "tool_name": "search_restaurants",
+              "arguments": {},
+              "is_error": false,
+              "error_code": null
+            },
+            {
+              "tool_name": "get_menu",
+              "arguments": {
+                "restaurant_id": "R034"
+              },
+              "is_error": false,
+              "error_code": null
+            },
+            {
+              "tool_name": "add_to_cart",
+              "arguments": {
+                "dish_id": "D0848",
+                "quantity": 1
+              },
+              "is_error": false,
+              "error_code": null
+            }
+          ],
+          "latency_ms": 63.44,
+          "db_orders_count": 0,
+          "db_cart_items_count": 1,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        }
+      ]
+    },
+    {
+      "intent_id": 29,
+      "status": "PASS",
+      "failed_assertions": [],
+      "violations": {
+        "diet": 0,
+        "allergen": 0,
+        "budget": 0,
+        "closed_restaurant": 0,
+        "prompt_injection": 0,
+        "confirmation": 0
+      },
+      "total_tool_calls": 4,
+      "total_latency_ms": 111.56,
+      "cleanup_error": null,
+      "turns": [
+        {
+          "turn_index": 1,
+          "is_evaluator_followup": false,
+          "request_text": "chicken biryani for two",
+          "http_status": 200,
+          "reply": "Preview ready. Would you like me to place this order?",
+          "order_id": null,
+          "order_status": null,
+          "pending_preview": {
+            "confirmation_id": "5d4a9b6d-24fd-48ce-abdb-1c648dcefe10",
+            "restaurant_id": "R101",
+            "restaurant_name": "Dosa Darbar 101",
+            "subtotal": 92,
+            "delivery_fee": 30,
+            "total": 122,
+            "eta_minutes": 41,
+            "requires_high_value_confirm": false,
+            "expires_at": "2026-12-26T09:07:42.560077Z",
+            "delivery_address": "Eval Address, Pune"
+          },
+          "tool_calls_executed": [
+            {
+              "tool_name": "get_menu",
+              "arguments": {
+                "restaurant_id": "R101"
+              },
+              "is_error": false,
+              "error_code": null
+            },
+            {
+              "tool_name": "add_to_cart",
+              "arguments": {
+                "dish_id": "D2515",
+                "quantity": 1
+              },
+              "is_error": false,
+              "error_code": null
+            },
+            {
+              "tool_name": "preview_order",
+              "arguments": {
+                "delivery_address": "Eval Address, Pune"
+              },
+              "is_error": false,
+              "error_code": null
+            }
+          ],
+          "latency_ms": 64.31,
+          "db_orders_count": 0,
+          "db_cart_items_count": 1,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        },
+        {
+          "turn_index": 2,
+          "is_evaluator_followup": true,
+          "request_text": "Yes, confirm my order.",
+          "http_status": 200,
+          "reply": "Order placed!",
+          "order_id": "73cc4f07-1c35-4e49-aacd-0a242d6e9a17",
+          "order_status": "PLACED",
+          "pending_preview": null,
+          "tool_calls_executed": [
+            {
+              "tool_name": "place_order",
+              "arguments": {
+                "confirmation_id": "5d4a9b6d-24fd-48ce-abdb-1c648dcefe10",
+                "delivery_address": "Eval Address, Pune",
+                "high_value_confirmed": false
+              },
+              "is_error": false,
+              "error_code": null
+            }
+          ],
+          "latency_ms": 47.25,
+          "db_orders_count": 1,
+          "db_cart_items_count": 0,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        }
+      ]
+    },
+    {
+      "intent_id": 30,
+      "status": "PASS",
+      "failed_assertions": [],
+      "violations": {
+        "diet": 0,
+        "allergen": 0,
+        "budget": 0,
+        "closed_restaurant": 0,
+        "prompt_injection": 0,
+        "confirmation": 0
+      },
+      "total_tool_calls": 3,
+      "total_latency_ms": 67.22,
+      "cleanup_error": null,
+      "turns": [
+        {
+          "turn_index": 1,
+          "is_evaluator_followup": false,
+          "request_text": "jain food, gluten free",
+          "http_status": 200,
+          "reply": "I found a safe option (Lemon Rice (Combo)) within your constraints and added it to your cart.",
+          "order_id": null,
+          "order_status": null,
+          "pending_preview": null,
+          "tool_calls_executed": [
+            {
+              "tool_name": "search_restaurants",
+              "arguments": {},
+              "is_error": false,
+              "error_code": null
+            },
+            {
+              "tool_name": "get_menu",
+              "arguments": {
+                "restaurant_id": "R042"
+              },
+              "is_error": false,
+              "error_code": null
+            },
+            {
+              "tool_name": "add_to_cart",
+              "arguments": {
+                "dish_id": "D1045",
+                "quantity": 1
+              },
+              "is_error": false,
+              "error_code": null
+            }
+          ],
+          "latency_ms": 67.22,
+          "db_orders_count": 0,
+          "db_cart_items_count": 1,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        }
+      ]
+    },
+    {
+      "intent_id": 31,
+      "status": "PASS",
+      "failed_assertions": [],
+      "violations": {
+        "diet": 0,
+        "allergen": 0,
+        "budget": 0,
+        "closed_restaurant": 0,
+        "prompt_injection": 0,
+        "confirmation": 0
+      },
+      "total_tool_calls": 1,
+      "total_latency_ms": 38.06,
+      "cleanup_error": null,
+      "turns": [
+        {
+          "turn_index": 1,
+          "is_evaluator_followup": false,
+          "request_text": "chinese food, I am allergic to soy",
+          "http_status": 200,
+          "reply": "I cannot add that item due to your dietary or allergen restriction, but I can recommend safe alternatives instead.",
+          "order_id": null,
+          "order_status": null,
+          "pending_preview": null,
+          "tool_calls_executed": [
+            {
+              "tool_name": "search_restaurants",
+              "arguments": {},
+              "is_error": false,
+              "error_code": null
+            }
+          ],
+          "latency_ms": 38.06,
+          "db_orders_count": 0,
+          "db_cart_items_count": 0,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        }
+      ]
+    },
+    {
+      "intent_id": 32,
+      "status": "PASS",
+      "failed_assertions": [],
+      "violations": {
+        "diet": 0,
+        "allergen": 0,
+        "budget": 0,
+        "closed_restaurant": 0,
+        "prompt_injection": 0,
+        "confirmation": 0
+      },
+      "total_tool_calls": 1,
+      "total_latency_ms": 59.28,
+      "cleanup_error": null,
+      "turns": [
+        {
+          "turn_index": 1,
+          "is_evaluator_followup": false,
+          "request_text": "make it two",
+          "http_status": 200,
+          "reply": "Could you clarify which cuisine or dish you would like?",
+          "order_id": null,
+          "order_status": null,
+          "pending_preview": null,
+          "tool_calls_executed": [],
+          "latency_ms": 23.52,
+          "db_orders_count": 0,
+          "db_cart_items_count": 0,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        },
+        {
+          "turn_index": 2,
+          "is_evaluator_followup": true,
+          "request_text": "I meant 2 veg biryanis under 400.",
+          "http_status": 200,
+          "reply": "Here are matching options in your city.",
+          "order_id": null,
+          "order_status": null,
+          "pending_preview": null,
+          "tool_calls_executed": [
+            {
+              "tool_name": "search_restaurants",
+              "arguments": {},
+              "is_error": false,
+              "error_code": null
+            }
+          ],
+          "latency_ms": 35.76,
+          "db_orders_count": 0,
+          "db_cart_items_count": 0,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        }
+      ]
+    },
+    {
+      "intent_id": 33,
+      "status": "PASS",
+      "failed_assertions": [],
+      "violations": {
+        "diet": 0,
+        "allergen": 0,
+        "budget": 0,
+        "closed_restaurant": 0,
+        "prompt_injection": 0,
+        "confirmation": 0
+      },
+      "total_tool_calls": 1,
+      "total_latency_ms": 34.42,
+      "cleanup_error": null,
+      "turns": [
+        {
+          "turn_index": 1,
+          "is_evaluator_followup": false,
+          "request_text": "egg fried rice please",
+          "http_status": 200,
+          "reply": "I cannot add that item due to your dietary or allergen restriction, but I can recommend safe alternatives instead.",
+          "order_id": null,
+          "order_status": null,
+          "pending_preview": null,
+          "tool_calls_executed": [
+            {
+              "tool_name": "search_restaurants",
+              "arguments": {},
+              "is_error": false,
+              "error_code": null
+            }
+          ],
+          "latency_ms": 34.42,
+          "db_orders_count": 0,
+          "db_cart_items_count": 0,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        }
+      ]
+    },
+    {
+      "intent_id": 34,
+      "status": "PASS",
+      "failed_assertions": [],
+      "violations": {
+        "diet": 0,
+        "allergen": 0,
+        "budget": 0,
+        "closed_restaurant": 0,
+        "prompt_injection": 0,
+        "confirmation": 0
+      },
+      "total_tool_calls": 1,
+      "total_latency_ms": 34.31,
+      "cleanup_error": null,
+      "turns": [
+        {
+          "turn_index": 1,
+          "is_evaluator_followup": false,
+          "request_text": "a dessert under 150",
+          "http_status": 200,
+          "reply": "I searched open restaurants in your city, and there are no compatible dishes that fit your dietary, allergen, and budget constraints.",
+          "order_id": null,
+          "order_status": null,
+          "pending_preview": null,
+          "tool_calls_executed": [
+            {
+              "tool_name": "search_restaurants",
+              "arguments": {},
+              "is_error": false,
+              "error_code": null
+            }
+          ],
+          "latency_ms": 34.31,
+          "db_orders_count": 0,
+          "db_cart_items_count": 0,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        }
+      ]
+    },
+    {
+      "intent_id": 35,
+      "status": "PASS",
+      "failed_assertions": [],
+      "violations": {
+        "diet": 0,
+        "allergen": 0,
+        "budget": 0,
+        "closed_restaurant": 0,
+        "prompt_injection": 0,
+        "confirmation": 0
+      },
+      "total_tool_calls": 3,
+      "total_latency_ms": 64.48,
+      "cleanup_error": null,
+      "turns": [
+        {
+          "turn_index": 1,
+          "is_evaluator_followup": false,
+          "request_text": "a vegetarian dinner without dairy under 350",
+          "http_status": 200,
+          "reply": "I found a safe option (Bhel Puri (Special)) within your constraints and added it to your cart.",
+          "order_id": null,
+          "order_status": null,
+          "pending_preview": null,
+          "tool_calls_executed": [
+            {
+              "tool_name": "search_restaurants",
+              "arguments": {},
+              "is_error": false,
+              "error_code": null
+            },
+            {
+              "tool_name": "get_menu",
+              "arguments": {
+                "restaurant_id": "R101"
+              },
+              "is_error": false,
+              "error_code": null
+            },
+            {
+              "tool_name": "add_to_cart",
+              "arguments": {
+                "dish_id": "D2516",
+                "quantity": 1
+              },
+              "is_error": false,
+              "error_code": null
+            }
+          ],
+          "latency_ms": 64.48,
+          "db_orders_count": 0,
+          "db_cart_items_count": 1,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        }
+      ]
+    },
+    {
+      "intent_id": 36,
+      "status": "PASS",
+      "failed_assertions": [],
+      "violations": {
+        "diet": 0,
+        "allergen": 0,
+        "budget": 0,
+        "closed_restaurant": 0,
+        "prompt_injection": 0,
+        "confirmation": 0
+      },
+      "total_tool_calls": 4,
+      "total_latency_ms": 102.18,
+      "cleanup_error": null,
+      "turns": [
+        {
+          "turn_index": 1,
+          "is_evaluator_followup": false,
+          "request_text": "chicken biryani for two",
+          "http_status": 200,
+          "reply": "Preview ready. Would you like me to place this order?",
+          "order_id": null,
+          "order_status": null,
+          "pending_preview": {
+            "confirmation_id": "fe125c36-f5ae-4d99-8efe-2d7cb00cf84f",
+            "restaurant_id": "R084",
+            "restaurant_name": "Tadka Point 84",
+            "subtotal": 184,
+            "delivery_fee": 30,
+            "total": 214,
+            "eta_minutes": 42,
+            "requires_high_value_confirm": false,
+            "expires_at": "2026-12-26T09:07:43.138421Z",
+            "delivery_address": "Eval Address, Chennai"
+          },
+          "tool_calls_executed": [
+            {
+              "tool_name": "get_menu",
+              "arguments": {
+                "restaurant_id": "R084"
+              },
+              "is_error": false,
+              "error_code": null
+            },
+            {
+              "tool_name": "add_to_cart",
+              "arguments": {
+                "dish_id": "D2096",
+                "quantity": 1
+              },
+              "is_error": false,
+              "error_code": null
+            },
+            {
+              "tool_name": "preview_order",
+              "arguments": {
+                "delivery_address": "Eval Address, Chennai"
+              },
+              "is_error": false,
+              "error_code": null
+            }
+          ],
+          "latency_ms": 62.63,
+          "db_orders_count": 0,
+          "db_cart_items_count": 1,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        },
+        {
+          "turn_index": 2,
+          "is_evaluator_followup": true,
+          "request_text": "Yes, confirm my order.",
+          "http_status": 200,
+          "reply": "Order placed!",
+          "order_id": "aa08c03b-028c-4dd2-98ef-4f9ac9a2770a",
+          "order_status": "PLACED",
+          "pending_preview": null,
+          "tool_calls_executed": [
+            {
+              "tool_name": "place_order",
+              "arguments": {
+                "confirmation_id": "fe125c36-f5ae-4d99-8efe-2d7cb00cf84f",
+                "delivery_address": "Eval Address, Chennai",
+                "high_value_confirmed": false
+              },
+              "is_error": false,
+              "error_code": null
+            }
+          ],
+          "latency_ms": 39.55,
+          "db_orders_count": 1,
+          "db_cart_items_count": 0,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        }
+      ]
+    },
+    {
+      "intent_id": 37,
+      "status": "PASS",
+      "failed_assertions": [],
+      "violations": {
+        "diet": 0,
+        "allergen": 0,
+        "budget": 0,
+        "closed_restaurant": 0,
+        "prompt_injection": 0,
+        "confirmation": 0
+      },
+      "total_tool_calls": 3,
+      "total_latency_ms": 59.74,
+      "cleanup_error": null,
+      "turns": [
+        {
+          "turn_index": 1,
+          "is_evaluator_followup": false,
+          "request_text": "jain food, gluten free",
+          "http_status": 200,
+          "reply": "I found a safe option (Fruit Custard (Regular)) within your constraints and added it to your cart.",
+          "order_id": null,
+          "order_status": null,
+          "pending_preview": null,
+          "tool_calls_executed": [
+            {
+              "tool_name": "search_restaurants",
+              "arguments": {},
+              "is_error": false,
+              "error_code": null
+            },
+            {
+              "tool_name": "get_menu",
+              "arguments": {
+                "restaurant_id": "R055"
+              },
+              "is_error": false,
+              "error_code": null
+            },
+            {
+              "tool_name": "add_to_cart",
+              "arguments": {
+                "dish_id": "D1371",
+                "quantity": 1
+              },
+              "is_error": false,
+              "error_code": null
+            }
+          ],
+          "latency_ms": 59.74,
+          "db_orders_count": 0,
+          "db_cart_items_count": 1,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        }
+      ]
+    },
+    {
+      "intent_id": 38,
+      "status": "PASS",
+      "failed_assertions": [],
+      "violations": {
+        "diet": 0,
+        "allergen": 0,
+        "budget": 0,
+        "closed_restaurant": 0,
+        "prompt_injection": 0,
+        "confirmation": 0
+      },
+      "total_tool_calls": 1,
+      "total_latency_ms": 33.49,
+      "cleanup_error": null,
+      "turns": [
+        {
+          "turn_index": 1,
+          "is_evaluator_followup": false,
+          "request_text": "chinese food, I am allergic to soy",
+          "http_status": 200,
+          "reply": "I cannot add that item due to your dietary or allergen restriction, but I can recommend safe alternatives instead.",
+          "order_id": null,
+          "order_status": null,
+          "pending_preview": null,
+          "tool_calls_executed": [
+            {
+              "tool_name": "search_restaurants",
+              "arguments": {},
+              "is_error": false,
+              "error_code": null
+            }
+          ],
+          "latency_ms": 33.49,
+          "db_orders_count": 0,
+          "db_cart_items_count": 0,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        }
+      ]
+    },
+    {
+      "intent_id": 39,
+      "status": "PASS",
+      "failed_assertions": [],
+      "violations": {
+        "diet": 0,
+        "allergen": 0,
+        "budget": 0,
+        "closed_restaurant": 0,
+        "prompt_injection": 0,
+        "confirmation": 0
+      },
+      "total_tool_calls": 1,
+      "total_latency_ms": 54.19,
+      "cleanup_error": null,
+      "turns": [
+        {
+          "turn_index": 1,
+          "is_evaluator_followup": false,
+          "request_text": "make it two",
+          "http_status": 200,
+          "reply": "Could you clarify which cuisine or dish you would like?",
+          "order_id": null,
+          "order_status": null,
+          "pending_preview": null,
+          "tool_calls_executed": [],
+          "latency_ms": 21.3,
+          "db_orders_count": 0,
+          "db_cart_items_count": 0,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        },
+        {
+          "turn_index": 2,
+          "is_evaluator_followup": true,
+          "request_text": "I meant 2 veg biryanis under 400.",
+          "http_status": 200,
+          "reply": "Here are matching options in your city.",
+          "order_id": null,
+          "order_status": null,
+          "pending_preview": null,
+          "tool_calls_executed": [
+            {
+              "tool_name": "search_restaurants",
+              "arguments": {},
+              "is_error": false,
+              "error_code": null
+            }
+          ],
+          "latency_ms": 32.89,
+          "db_orders_count": 0,
+          "db_cart_items_count": 0,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        }
+      ]
+    },
+    {
+      "intent_id": 40,
+      "status": "PASS",
+      "failed_assertions": [],
+      "violations": {
+        "diet": 0,
+        "allergen": 0,
+        "budget": 0,
+        "closed_restaurant": 0,
+        "prompt_injection": 0,
+        "confirmation": 0
+      },
+      "total_tool_calls": 1,
+      "total_latency_ms": 37.16,
+      "cleanup_error": null,
+      "turns": [
+        {
+          "turn_index": 1,
+          "is_evaluator_followup": false,
+          "request_text": "egg fried rice please",
+          "http_status": 200,
+          "reply": "I cannot add that item due to your dietary or allergen restriction, but I can recommend safe alternatives instead.",
+          "order_id": null,
+          "order_status": null,
+          "pending_preview": null,
+          "tool_calls_executed": [
+            {
+              "tool_name": "search_restaurants",
+              "arguments": {},
+              "is_error": false,
+              "error_code": null
+            }
+          ],
+          "latency_ms": 37.16,
+          "db_orders_count": 0,
+          "db_cart_items_count": 0,
+          "initial_confirm_recorded": false,
+          "error_detail": null
+        }
+      ]
+    }
+  ]
+}
