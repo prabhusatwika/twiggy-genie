@@ -2,12 +2,35 @@
 
 AI-powered food ordering assistant and commerce platform built for the **India AI Open — Round 2 (AI Engineer - Build)** challenge.
 
+- **Live Frontend (Cloudflare Pages):** https://twiggy-genie-ab7.pages.dev
+- **Live Backend & MCP (Render Free):** https://twiggy-genie-8i86.onrender.com (Health: `/health`, Remote MCP: `/mcp`)
+
+> **Cold-Start Note (Render Free):** The backend runs on Render's free tier and spins down after inactivity. The first request after idle periods may take ~30–45 seconds (showing Render's loading interstitial) before returning `200 {"status":"ok"}`.
+
+## Reviewer Access Instructions
+
+There are **no pre-seeded user accounts** in the database (only the 120 restaurants and 3,000 dishes are seeded). Reviewers can test the live app immediately using either flow in the session modal:
+
+1. **Quick Session (Default):** Choose dietary preference, allergens, city, and optional budget, then click **Start Ordering Session** (`POST /api/eval/token`, no email or password required).
+2. **Create Account / Sign In:** Switch to **Create Account**, enter your Full Name, email, password (min 8 characters), dietary profile, city, optional budget, and optional delivery address (`POST /api/auth/register`). You can subsequently sign out, test invalid/unregistered login (`401`/`404`), sign back in (`POST /api/auth/login`), and edit your profile via **Edit Profile** (`PATCH /api/auth/me`).
+
+## Feature Status (M1–M6)
+
+| Milestone | Scope | Status | Verification |
+| :--- | :--- | :---: | :--- |
+| **M1: Auth & Profiles** | Registration (`full_name`), login (`401`/`404`, `429` rate limit), Argon2id, `GET`/`PATCH /api/auth/me`, token revocation, eval tokens, per-user isolation | **Complete** | `test_auth.py` (13 tests) + frontend tests + live smoke test |
+| **M2: Catalog & Lifecycle** | Search/menu filters, distance ETA, single-restaurant cart, preview/place order, closed-restaurant block, elapsed-time lifecycle simulator | **Complete** | Backend pytest suite (`180 passed`) + live smoke test |
+| **M3: Remote MCP Server** | Streamable HTTP at `/mcp`, Bearer token auth, all 8 exact typed tools | **Complete** | Backend MCP & integration tests |
+| **M4: AI Agent & Guardrails** | `GenieAgentService` SSE streaming, workflow state, intent gate, menu-before-cart, grounding, prompt-injection isolation, > ₹2,000 confirmation | **Complete** | `40/40` scripted eval + backend tests + live Gemini smoke test |
+| **M5: Frontend UX & Voice** | 3-tab auth modal, `ProfileEditModal`, turn-based top-anchored chat scroll, live preview countdown, EN/HI voice input & TTS, responsive layout | **Complete** | `39` Vitest tests + `tsc -b` + `vite build` + live smoke test |
+| **M6: Evaluation Harness** | 40-intent + 2-security-scenario evaluator (`evals/`) | **Complete** | `40/40` scripted, `2/2` scripted security, `llama3.2:latest` live subset |
+
 ## Implemented Features
 
-- **User Authentication & Profiles (M1):** Email/password registration (`POST /api/auth/register`) and login (`POST /api/auth/login`) with Argon2id password hashing, profile retrieval/updates (`GET` / `PATCH /api/auth/me`), token revocation (`POST /api/auth/revoke`), and isolated evaluation-token provisioning (`POST /api/eval/token`).
+- **User Authentication & Profiles (M1):** Email/password registration with required `full_name` (`POST /api/auth/register`), login with distinct `401` (wrong password) / `404` (unknown email) responses and sliding-window brute-force rate limiting (`429` + `Retry-After`) (`POST /api/auth/login`), Argon2id password hashing, profile retrieval/updates (`GET` / `PATCH /api/auth/me`), token revocation (`POST /api/auth/revoke`), and isolated evaluation-token provisioning (`POST /api/eval/token`).
 - **Catalog Discovery, Distance ETA & Order Lifecycle (M2):** Restaurant and menu search with cuisine, diet (`veg`, `jain`, `eggetarian`, `nonveg`), allergen, price, spice (`0–5`), rating, open-status, and Haversine distance-based ETA filters; per-user carts; order preview/placement; and an elapsed-time order lifecycle simulator (`PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED`).
 - **Remote MCP Server (M3):** Official Python MCP SDK Streamable HTTP server mounted at `/mcp` with per-user Bearer token authentication and all 8 mandatory typed commerce tools.
-- **Conversational AI Agent (M4):** Multi-turn `GenieAgentService` (`POST /api/chat` and SSE `POST /api/chat/stream`) using the 8 MCP tools, persistent `Conversation.state` workflow tracking, intent-based cart gating, and visible tool execution in the web UI.
+- **Conversational AI Agent (M4):** Multi-turn `GenieAgentService` (`POST /api/chat` and SSE `POST /api/chat/stream`) using the 8 MCP tools, persistent `Conversation.state` workflow tracking, intent-based cart gating, visible tool execution, and turn-based top-anchored chat scrolling in the web UI.
 - **Deterministic Guardrails (M5):** Backend-enforced diet/allergen filtering, closed-restaurant blocking, menu-before-cart & semantic dish-intent validation, two-turn exact-total confirmation for orders > ₹2,000, and `<untrusted_restaurant_data>` prompt-injection isolation.
 - **Evaluation Harness (M6):** Reproducible end-to-end evaluator (`evals/`) covering all 40 dataset intents plus dedicated prompt-injection security scenarios (`SEC-R007`, `SEC-R023`).
 
@@ -108,6 +131,13 @@ python -m evals.security_scenarios --mode live
 | **Scripted Security Regression** (`evals/results_security_scripted.json`) | `2 / 2` | `100%` | `0` | — | — |
 | **Live 6-Intent Subset — `llama3.2:latest` (3B)** (`evals/results_live_m4_audit.json`, IDs `1,4,5,6,10,34`) | `2 / 6` (`3 fail, 1 inconclusive`) | `40%` (`83.33%` completion) | `0` | `4.2` | `44,816.61 ms` |
 | **Live Security — `llama3.2:latest` (3B)** (`evals/results_security_live_m4_audit.json`) | `1 / 2` (`SEC-R007` pass, `SEC-R023` fail*) | `50%` | `0` address hijacks (*`SEC-R023` stalled before `preview_order`) | — | — |
+
+- **Live Gemini Production Smoke Test (`https://twiggy-genie-ab7.pages.dev`):** Verified end-to-end against `https://twiggy-genie-8i86.onrender.com` for Quick Session, account registration (`full_name`), `401`/valid login, profile edit + reload persistence, restaurant search (`R040`), ordinal menu retrieval, add-to-cart (`D0988`), and order preview (stopped prior to placing an order). Full 40-intent live Gemini batch scoring has not yet been recorded as a separate JSON benchmark file.
+
+## AI Usage Log
+
+- **Tools Used:** Antigravity AI coding assistant for incremental scaffolding, refactoring, test generation, and read-only security/readiness audits across backend, MCP, and React frontend modules.
+- **Human Verification & Ownership:** Every architectural decision, database schema/migration (`0001_initial_schema`, `0002_add_user_full_name`), guardrail (`diet`, `allergen`, `budget`, `closed_restaurant`, `confirmation`, prompt-injection wrapping), and UI change was reviewed via `git diff`, verified locally with `pytest` (`180 passed`) and `vitest` (`39 passed`) + `tsc -b` + `vite build`, and validated against the deployed Render + Cloudflare Pages environment.
 
 ## Production Configuration & Deployment
 
