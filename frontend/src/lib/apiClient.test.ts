@@ -3,6 +3,7 @@ import type { ChatStreamEvent } from "../types/api";
 import {
   clearAuthToken,
   createEvalToken,
+  getApiBaseUrl,
   getAuthToken,
   getMe,
   revokeToken,
@@ -253,5 +254,46 @@ describe("apiClient", () => {
     const promise = streamChat({ message: "Abort" }, () => {}, controller.signal);
     controller.abort();
     await expect(promise).rejects.toThrow();
+  });
+
+  it("normalizes VITE_API_BASE_URL for local dev and cross-origin deployments", async () => {
+    try {
+      vi.stubEnv("VITE_API_BASE_URL", "");
+      expect(getApiBaseUrl()).toBe("/api");
+
+      vi.stubEnv("VITE_API_BASE_URL", "/api");
+      expect(getApiBaseUrl()).toBe("/api");
+
+      vi.stubEnv("VITE_API_BASE_URL", "/api/");
+      expect(getApiBaseUrl()).toBe("/api");
+
+      vi.stubEnv("VITE_API_BASE_URL", "https://example.com/api");
+      expect(getApiBaseUrl()).toBe("https://example.com/api");
+
+      vi.stubEnv("VITE_API_BASE_URL", "https://example.com/api/");
+      expect(getApiBaseUrl()).toBe("https://example.com/api");
+
+      vi.stubEnv("VITE_API_BASE_URL", "https://example.com");
+      expect(getApiBaseUrl()).toBe("https://example.com/api");
+
+      vi.stubEnv("VITE_API_BASE_URL", "https://example.com/");
+      expect(getApiBaseUrl()).toBe("https://example.com/api");
+
+      const fetchMock = vi.fn().mockResolvedValueOnce(
+        new Response(JSON.stringify({ token: "tok-123" }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        })
+      );
+      vi.stubGlobal("fetch", fetchMock);
+      await createEvalToken({ diet: "veg", allergens: [], city: "Hyderabad" });
+      expect(fetchMock).toHaveBeenCalledWith(
+        "https://example.com/api/eval/token",
+        expect.objectContaining({ method: "POST" })
+      );
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
   });
 });

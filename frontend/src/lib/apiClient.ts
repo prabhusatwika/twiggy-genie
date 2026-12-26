@@ -42,8 +42,19 @@ export class ApiClientError extends Error {
 
 export function getApiBaseUrl(): string {
   const configured = import.meta.env.VITE_API_BASE_URL;
-  const base = typeof configured === "string" && configured.trim() ? configured.trim() : "/api";
-  return base.replace(/\/+$/, "");
+  const raw = typeof configured === "string" && configured.trim() ? configured.trim() : "/api";
+  const trimmed = raw.replace(/\/+$/, "");
+  if (/^https?:\/\//i.test(trimmed)) {
+    try {
+      const parsed = new URL(trimmed);
+      if (!parsed.pathname || parsed.pathname === "/") {
+        return `${trimmed}/api`;
+      }
+    } catch {
+      // Fall back to trimmed value if URL parsing fails.
+    }
+  }
+  return trimmed;
 }
 
 export function getAuthToken(): string | null {
